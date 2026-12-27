@@ -1,0 +1,60 @@
+# pulse
+
+What is unusual here. The README has the commands and the layout.
+
+- **Node comes from pnpm.** `package.json` pins it and pnpm downloads it. Run
+  everything through `pnpm`: a bare `node` is the machine's own, which may be
+  older.
+- **The server's TypeScript is not built.** Node runs `src/server` and
+  `src/contract` as they are. So imports name the file with its `.ts`, type
+  imports say `import type`, and enums and parameter properties do not work.
+- **The server's code is `src/server` and `src/contract`.** Only these two reach
+  the image. Code elsewhere works on a laptop, and a route that loads it with
+  `import()` fails only when it is live.
+- **The server has another port at every `pnpm dev`.** Ask the API through the
+  address of the page, as in `http://localhost:5173/health`. Vite prints that
+  address, and takes the next port when another project runs.
+- **The API lives under `/api`,** in every project. What is missing there gets a
+  404 as JSON. Any other address gets the page, unless it looks like a file.
+- **Every route has a schema for its answer,** in `src/contract`. A field that
+  the schema does not have is left out of the answer without a word. Put routes
+  in a plugin, and pass that to `app.register()`: the server refuses one that is
+  added to the app directly.
+- **`contract.json` is written by `pnpm platform contract`,** and holds only the
+  routes that say who uses them. Commit it with the change. A change that breaks
+  a user fails `pnpm verify`. The README of `@vyoh/platform` says how to rename
+  or remove something.
+- **`src/contract` uses `zod/mini`,** as in every project.
+- **Only `dependencies` reach the image.** What the server imports goes there.
+- **`.github/workflows/pipeline.yml` is the same in every project.** The
+  Dockerfile, the checks and the shared settings come from `@vyoh/platform`. A
+  change to any of these is a change for all projects, in
+  `github.com/sergeantjonas/platform`.
+- **After a new version of `@vyoh/platform`, run `pnpm platform update`** and
+  commit what it writes. Until then `pnpm verify` can fail at its first check.
+  `@vyoh/server` always gets the same version.
+- **Install scripts of dependencies do not run,** and a version must be a day
+  old before pnpm installs it. Both are settings in `pnpm-workspace.yaml`. A new
+  dependency that needs its script stops the install until it is listed there.
+- **A new pnpm version changes two things** in `packageManager`: the number and
+  the hash behind it.
+- **After a change in `src/server/db/schema.ts`, run `pnpm db:generate`** and
+  commit what it writes. A migration that is on `main` is never changed or
+  removed: a new one corrects it. Only the example can be replaced, until the
+  project is online. "The database" in the README says how.
+- **Removing or renaming a column, or making one required, takes two merges,**
+  because the version from before still runs while a migration does. To remove
+  one, the first merge takes it out of `schema.ts`, without `pnpm db:generate`:
+  that would drop it right away. When the column is required, that merge also
+  needs a migration by hand that makes it optional. Once this is live, the second
+  merge runs `pnpm db:generate`. Read "Migrations" in the README of
+  `@vyoh/platform` first.
+- **These places are fixed:** `src/server/db/schema.ts`, which exports every
+  table, `src/server/db/migrations`, and `src/server/migrate.ts`, which the
+  deployer starts.
+- **`DATABASE_URL` is set for you,** by `pnpm dev`, in the tests and on the
+  server. Every test file has an empty database of its own.
+- **`drizzle-orm` and `drizzle-kit` have the exact version that `@vyoh/server`
+  asks for.** `pnpm platform update` sets them. Do not change them by hand.
+- **The checks `migrations` and `api` need Docker too,** for a database.
+- **Run `pnpm verify` before a commit.** Its last two checks need Docker.

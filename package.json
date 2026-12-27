@@ -1,0 +1,47 @@
+{
+  "name": "pulse",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Takes facts from servers and projects, and works out what is late or broken.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "packageManager": "pnpm@12.30.1+sha512.d097715d3b7b03933428fe0674dbcebd8feba73d08a05d9e0280138846b4aefecf56d8bf809fca0cd7e7362f28e16cb5fdd5fcd9effd5b44269da9895d4ac7a9",
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "26.15.1",
+      "onFail": "download"
+    }
+  },
+  "scripts": {
+    "dev": "platform dev",
+    "dev:server": "platform database run node --watch src/server/main.ts",
+    "dev:web": "vite",
+    "build": "vite build && platform compress dist/web",
+    "start": "node src/server/main.ts",
+    "format": "biome check --write",
+    "db:generate": "drizzle-kit generate",
+    "verify": "platform verify",
+    "push": "platform push",
+    "deploy": "platform deploy"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@biomejs/biome": "2.6.12",
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "@types/pg": "8.23.1",
+    "@vyoh/platform": "0.6.0",
+    "drizzle-kit": "1.0.0-rc.6",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@vyoh/server": "0.6.0",
+    "drizzle-orm": "1.0.0-rc.6",
+    "fastify": "5.12.10",
+    "pg": "8.23.1",
+    "zod": "4.6.7"
+  }
+}

@@ -1,0 +1,99 @@
+import * as z from 'zod/mini';
+
+const MOST_TEXT = 500;
+
+/** Postgres takes no NUL in a text. Without this, one would look like a fault of pulse. */
+const text = (most: number) =>
+  z.string().check(
+    z.minLength(1),
+    z.maxLength(most),
+    z.refine((value) => !value.includes('\0'), 'may not contain NUL'),
+  );
+const moment = () => z.iso.datetime({ offset: true });
+
+/** What pulse decides on. Everything beside it is kept for the console. */
+const said = {
+  outcome: z
+    .enum(['ok', 'failed', 'skipped'])
+    .check(z.describe('"skipped" when the sender decided not to act.')),
+  nextBefore: z.optional(
+    moment().check(z.describe('The time before which the next fact of this kind has to come.')),
+  ),
+  text: z.optional(
+    text(MOST_TEXT).check(
+      z.describe('Why it failed or was skipped. Needed for both, and shown as plain text.'),
+    ),
+  ),
+};
+
+/** A CloudEvent, with the subject and the time that the standard leaves optional. */
+const envelope = {
+  specversion: z.literal('1.0'),
+  id: text(200).check(z.describe('With the source it is unique, so sending it again is no harm.')),
+  source: text(100).check(z.describe('The sender, as the list of pulse calls it.')),
+  time: moment().check(z.describe('When it happened, by the clock of the sender.')),
+};
+
+const fact = <Type extends string, Data extends z.core.$ZodLooseShape>(
+  type: Type,
+  subject: string,
+  data: Data,
+) =>
+  z.object({
+    ...envelope,
+    type: z.literal(type),
+    subject: text(200).check(z.describe(subject)),
+    data: z.looseObject({ ...said, ...data }).check(
+      z.refine(({ outcome, text }) => outcome === 'ok' || text !== undefined, {
+        path: ['text'],
+        message: 'has to say why it failed or was skipped',
+      }),
+    ),
+  });
+
+/** What `POST /api/facts` takes: one of these, each with the fields that pulse reads. */
+export const factSchema = z.discriminatedUnion(
+  'type',
+  [
+    fact('gg.vyoh.server', 'The server.', {
+      projects: z
+        .array(
+          z.looseObject({
+            name: text(100),
+            address: text(200),
+            live: z
+              .nullable(z.looseObject({ deployNumber: z.int(), commit: text(100) }))
+              .check(z.describe('null until a version of it went live.')),
+          }),
+        )
+        .check(z.describe('Every project on the list of this server.')),
+      containers: z
+        .array(z.looseObject({ name: text(200) }))
+        .check(z.describe('Every container on this server, also one that does not run.')),
+      databases: z
+        .array(text(100))
+        .check(z.describe('Every database on this server, also of a project that left the list.')),
+    }),
+    fact('gg.vyoh.container', 'The project and the container, such as "vyoh-gg/api".', {}),
+    fact('gg.vyoh.deploy', 'The project.', {}),
+    fact('gg.vyoh.restore', 'The project whose database was restored.', {
+      dumpedAt: moment().check(z.describe('When the dump was made that is the database now.')),
+    }),
+    fact('gg.vyoh.backups', 'The server.', {
+      databases: z
+        .array(z.looseObject({ name: text(100) }))
+        .check(z.describe('Every database that this round looked at.')),
+    }),
+  ],
+  { error: 'is not a type of fact that pulse knows' },
+);
+
+export type FactType = z.infer<typeof factSchema>['type'];
+
+/** What `POST /api/facts` answers. The sender can then forget the fact. */
+export const acceptedSchema = z.object({
+  duplicate: z.boolean().check(z.describe('true when pulse had this fact already.')),
+  lastRoundAt: z
+    .nullable(z.iso.datetime())
+    .check(z.describe('When pulse last worked out what is wrong. An old time means it stopped.')),
+});

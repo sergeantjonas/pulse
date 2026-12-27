@@ -1,0 +1,7 @@
+{
+  "$schema": "./node_modules/@vyoh/platform/project.schema.json",
+  "name": "pulse", // a-z, 0-9 and dashes; folder, image and container
+  "address": "pulse.vyoh.gg",
+  "database": "postgres-18",
+  "audience": "users" // "users", or "me" for a personal tool
+}

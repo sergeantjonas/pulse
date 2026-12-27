@@ -1,0 +1,32 @@
+/* Pulse has no screens: what it knows is shown by the console. */
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: 36rem;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 3rem 1.25rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: 2.25rem;
+}
+
+p {
+  margin: 0.75rem 0 0;
+  font-size: 1.125rem;
+  text-wrap: pretty;
+}

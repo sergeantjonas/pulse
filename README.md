@@ -1,0 +1,86 @@
+# pulse
+
+Takes facts from servers and projects, and works out what is late or broken.
+
+For own use, without support. It has no licence.
+
+## Working on it
+
+You need pnpm and Docker. pnpm fetches the right Node itself: the version is in
+`package.json`, and the Node on your machine is not used or changed.
+
+```sh
+pnpm dev                # the page on http://localhost:5173, the API behind it
+pnpm verify             # the checks a change has to pass
+pnpm format             # fixes formatting and what the linter can fix
+pnpm platform contract  # writes contract.json, after a change to a route that others use
+pnpm db:generate        # writes a migration, after a change to a table
+```
+
+`pnpm dev` gives the server a free port, so two projects can run at once. The page
+of the second one is then on the next port, which Vite prints.
+
+`pnpm verify` stops at the first check that fails. A name runs one check alone,
+such as `pnpm verify api`. The checks are:
+
+1. `setup`: the project fits the installed version of `@vyoh/platform`. When it
+   does not, `pnpm platform update` writes what is missing.
+2. `format`: formatting and lint
+3. `types`: types
+4. `contract`: `contract.json` fits the routes and breaks nothing for its users
+5. `api`: API tests
+6. `build`: build of the page and the image, with the page's size
+7. `page`: page tests against that image, at phone size in WebKit and at desktop
+   size in Chromium
+
+The last one fetches both browsers the first time, about 170 MB.
+
+Between `contract` and `api` comes `migrations`: the migrations make the tables
+that the code names, and the version from before can work after each of them.
+
+## The database
+
+It is Postgres, in Docker on this machine. `pnpm dev` starts it and runs the
+migrations that wait. Its data stays until `pnpm platform database reset`. The
+tests have databases of their own.
+
+To change a table, change `src/server/db/schema.ts`, run `pnpm db:generate`, and
+commit the folder that this writes. `pnpm dev` runs it the next time it starts.
+While a migration runs on the server, the version from before still answers. So
+removing, renaming or requiring a column takes two merges. The README of
+`@vyoh/platform` says how, under "Migrations".
+
+## The pipeline
+
+GitHub runs `pnpm verify` on every pull request. After a merge it runs it again
+on `main`, uploads the tested image to `ghcr.io` under the hash of its commit,
+and brings it live at `pulse.vyoh.gg`. That last job is skipped until the
+repo has a variable `DEPLOYS` with the value `on`.
+
+`pnpm platform launch` sets all of this up. It takes two runs, and says after the
+first one what to do in between.
+
+```sh
+pnpm run deploy <commit>   # goes back to a commit, and holds the next merges
+pnpm run deploy --release  # ends the hold with the newest commit of main
+```
+
+Going back holds the deploys, because the next merge would bring the fault back.
+A merge during a hold still uploads its image, and its run then fails and says
+how to release the hold.
+
+## Where things are
+
+| Path             | What                                                        |
+| ---------------- | ----------------------------------------------------------- |
+| `platform.jsonc` | name, address and audience of the project                   |
+| `contract.json`  | what other projects may use, written by a command           |
+| `src/contract/`  | the shape of what the API takes and answers                 |
+| `src/server/`    | the API                                                     |
+| `src/web/`       | the styles of the one page, which only says what this is    |
+| `tests/`         | API tests (`*.test.ts`), page and image tests (`*.spec.ts`) |
+| `.github/`       | the pipeline, the same in every project                     |
+
+The server is `@vyoh/server`: it answers `/health` with the commit and the
+deploy number, and serves the built page. The checks, the image and the deploy
+are `@vyoh/platform`.
