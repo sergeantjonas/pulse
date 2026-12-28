@@ -82,7 +82,11 @@ export function makeSimulation(change: Partial<Lists> = {}) {
     }
   }
 
-  const round = () => doRound(db as never, lists, now());
+  let afterRound = async () => {};
+  async function round() {
+    await doRound(db as never, lists, now());
+    await afterRound();
+  }
 
   async function reportAndCheck() {
     for (const server of out.reporting) await send(report(server));
@@ -103,6 +107,10 @@ export function makeSimulation(change: Partial<Lists> = {}) {
       return out;
     },
     round,
+    /** Does this after every round. */
+    afterRound: (next: () => Promise<void>) => {
+      afterRound = next;
+    },
     state,
     tables: Object.values(tables),
     /** Pulse runs, and everything that works reports every minute. */

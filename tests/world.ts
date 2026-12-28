@@ -3,6 +3,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import type { Fact } from '../src/contract/fact.ts';
 import { buildApp } from '../src/server/app.ts';
 import type { Lists, Sender } from '../src/server/lists.ts';
+import { MESSAGES } from '../src/server/messages/table.ts';
 import { HOUR, MINUTE } from '../src/server/rules/time.ts';
 
 /** Two servers that report, each with its nightly backups. */
@@ -43,6 +44,7 @@ export function makeWorld(change: Partial<Lists> = {}) {
     sites: [],
     ownServer: 'vyoh-argus',
     ownProject: 'pulse',
+    messages: MESSAGES,
     ...change,
   };
 
@@ -102,6 +104,10 @@ export function makeWorld(change: Partial<Lists> = {}) {
     post,
     inFuture,
     now: () => now,
+    /** For a test in which the hour matters. */
+    setNow: (moment: Date) => {
+      now = moment;
+    },
     wait: (ms: number) => {
       now = new Date(now.getTime() + ms);
     },

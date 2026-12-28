@@ -30,6 +30,13 @@ What is unusual here. The README has the commands and the layout.
   at every problem that there ever was.
 - **A fact waits for a round, and a round for a fact,** on the one row of the table
   `self`. Never call another server between `lockSelf` and the end of a transaction.
+- **What Discord has to show is in the table `messages`.** A round writes it there, and a good
+  fact when its row says so. Only `src/server/messages/tell.ts` calls Discord. It runs beside the rounds: a slow answer in a
+  round would make pulse look away.
+- **Every text of a message is in `src/server/messages/table.ts`.** A sender's word gets into
+  one only through `plain()`, and never at the start of a line of its own: it could pose as
+  the line that says what to do first.
+- **`tests/discord.ts` stands in for Discord.** No test and no check calls the real one.
 - **A word that can get more values is no `enum` in an answer,** such as `kind` and
   `why`. `pnpm verify` calls a new value there a break of the contract.
 - **`src/contract` uses `zod/mini`,** as in every project.

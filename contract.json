@@ -660,6 +660,10 @@
                               ]
                             },
                             "description": "Every signal that this one problem explains. With \"failed\" and \"late\", the first is what it is about."
+                          },
+                          "message": {
+                            "type": "string",
+                            "description": "\"sent\" when the owner was told, \"waiting\" when a message has yet to leave, and \"none\" when there is no message for this kind. More can come."
                           }
                         },
                         "required": [
@@ -669,10 +673,104 @@
                           "server",
                           "since",
                           "openedAt",
-                          "parts"
+                          "parts",
+                          "message"
                         ]
                       },
                       "description": "What is open now, the oldest first."
+                    },
+                    "missed": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "description": "What is wrong. More can come, so show one that you do not know by its subject and its parts."
+                          },
+                          "subject": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The project, server, group, address or database."
+                          },
+                          "server": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "null for what runs on no server of ours."
+                          },
+                          "since": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "When it began, as far as pulse can tell."
+                          },
+                          "openedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "When pulse was sure."
+                          },
+                          "parts": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "source": {
+                                  "type": "string"
+                                },
+                                "type": {
+                                  "type": "string"
+                                },
+                                "subject": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "null when nothing was heard yet."
+                                }
+                              },
+                              "required": [
+                                "source",
+                                "type",
+                                "subject"
+                              ]
+                            },
+                            "description": "Every signal that this one problem explains. With \"failed\" and \"late\", the first is what it is about."
+                          },
+                          "closedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "subject",
+                          "server",
+                          "since",
+                          "openedAt",
+                          "parts",
+                          "closedAt"
+                        ]
+                      },
+                      "description": "Of the last 7 days, what was over before its message could leave, the newest first. The owner was not told."
                     },
                     "signals": {
                       "type": "array",
@@ -852,6 +950,7 @@
                   "required": [
                     "lastRoundAt",
                     "problems",
+                    "missed",
                     "signals"
                   ]
                 }

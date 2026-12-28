@@ -6,8 +6,10 @@ import pkg from '../../package.json' with { type: 'json' };
 import * as schema from './db/schema.ts';
 import { facts } from './facts.ts';
 import { LISTS, type Lists } from './lists.ts';
+import { type Discord, openChannel } from './messages/discord.ts';
+import { makeTeller, TIME_BETWEEN_TELLS } from './messages/tell.ts';
+import { repeat } from './repeat.ts';
 import { doRound } from './round.ts';
-import { rounds } from './rounds.ts';
 import { TIME_BETWEEN_ROUNDS } from './rules/limits.ts';
 import { state } from './state.ts';
 
@@ -22,12 +24,15 @@ type PulseOptions = AppOptions & {
   now?: () => Date;
   /** Only where the server really runs. A test does its own rounds. */
   hasRounds?: boolean;
+  /** Without it, pulse tells nobody what it finds. */
+  discord?: Discord;
 };
 
 export function buildApp({
   lists = LISTS,
   now = () => new Date(),
   hasRounds = false,
+  discord,
   ...options
 }: PulseOptions = {}): Server {
   const app = createServer({
@@ -38,6 +43,20 @@ export function buildApp({
   const db = openDatabase(app, schema);
   app.register(facts(db, lists, now), { prefix: '/api' });
   app.register(state(db, lists), { prefix: '/api' });
-  if (hasRounds) app.register(rounds(() => doRound(db, lists, now()), TIME_BETWEEN_ROUNDS));
+  if (hasRounds) {
+    const round = () => doRound(db, lists, now());
+    app.register(repeat({ name: 'a round', do: round, pause: TIME_BETWEEN_ROUNDS }));
+  }
+  if (discord) {
+    // Beside the rounds and not in them. With a Discord that is slow, a round would come
+    // so late that pulse looks away.
+    const tell = makeTeller(db, lists, openChannel(discord), app.log);
+    const work = {
+      name: 'telling Discord',
+      do: (stop: AbortSignal) => tell(now(), stop),
+      pause: TIME_BETWEEN_TELLS,
+    };
+    app.register(repeat({ ...work, needsSecrets: true }));
+  }
   return app;
 }

@@ -3,5 +3,11 @@
   "name": "pulse", // a-z, 0-9 and dashes; folder, image and container
   "address": "pulse.vyoh.gg",
   "database": "postgres-18",
+  "secrets": {
+    // The webhook of the channel for what needs the owner.
+    "DISCORD_MUST_ACT": "https://discord.com/api/webhooks/1/example",
+    // The owner's id at Discord, for the mention.
+    "DISCORD_OWNER": "100000000000000000"
+  },
   "audience": "users" // "users", or "me" for a personal tool
 }

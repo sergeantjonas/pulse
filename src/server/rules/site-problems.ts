@@ -1,3 +1,4 @@
+import type { OwnKind } from './board.ts';
 import { momentOf } from './fact.ts';
 import { SAME_MOMENT, TIME_UNTIL_DOWN } from './limits.ts';
 import { justFailed } from './network.ts';
@@ -57,7 +58,7 @@ export function findSiteProblems(context: Context): void {
   }
 
   // 3. Everything on one server, and 4. a group.
-  const findWhole = (members: Watched[], key: string, kind: string, name: string) => {
+  const findWhole = (members: Watched[], key: string, kind: OwnKind, name: string) => {
     board.known.add(key);
     if (members.length < 2) return;
     const waiting = members.filter((site) => left.has(site));

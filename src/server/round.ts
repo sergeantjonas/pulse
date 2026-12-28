@@ -1,9 +1,10 @@
 import { and, eq, gte, isNotNull, isNull, lt } from 'drizzle-orm';
 import type { Db, Transaction } from './db/open.ts';
 import { isSignal, readSignals } from './db/read.ts';
-import { awaited, databases, facts, gaps, problems, self, signals } from './db/schema.ts';
+import { awaited, databases, facts, gaps, messages, problems, self, signals } from './db/schema.ts';
 import { addGap } from './gaps.ts';
 import { type Lists, ruleFor, senderOf } from './lists.ts';
+import { followMessages } from './messages/follow.ts';
 import type { Board, Problem } from './rules/board.ts';
 import { endedGaps } from './rules/gaps.ts';
 import { judge, type Verdict } from './rules/judge.ts';
@@ -41,6 +42,7 @@ export async function doRound(db: Db, lists: Lists, now: Date): Promise<void> {
     const verdict = judge(world);
     await keepStates(tx, verdict);
     await keepProblems(tx, world.open, verdict.board, now);
+    await followMessages(tx, world);
     await tx
       .update(self)
       .set({ lastRoundAt: now, cutOffSince: verdict.network.cutOffSince })
@@ -167,6 +169,8 @@ async function forgetOld(
   const limit = after(now, -KEPT_FOR);
   await tx.delete(facts).where(lt(facts.receivedAt, limit));
   await tx.delete(gaps).where(lt(gaps.until, limit));
+  await tx.delete(messages).where(and(isNull(messages.problemId), lt(messages.createdAt, limit)));
+  // Its message goes with it.
   await tx.delete(problems).where(and(isNotNull(problems.closedAt), lt(problems.closedAt, limit)));
   // A project can go half a year without a deploy, so only what no longer counts goes.
   const keys = new Set(watched.map(({ key }) => key));

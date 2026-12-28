@@ -1,9 +1,10 @@
 import { and, desc, eq, gt, inArray, isNull } from 'drizzle-orm';
 import type { Db, Transaction } from './db/open.ts';
 import { isSignal } from './db/read.ts';
-import { awaited, databases, facts, gaps, signals } from './db/schema.ts';
+import { awaited, databases, facts, gaps, messages, signals } from './db/schema.ts';
 import { addGap } from './gaps.ts';
 import { type Lists, ruleFor, senderOf } from './lists.ts';
+import { rowOf, wordsOfGood } from './messages/words.ts';
 import { backupsOf, dumpedAt, reportOf } from './read-data.ts';
 import { dueOf, isLive, momentOf, saysFailed } from './rules/fact.ts';
 import { A_DAY_AND_A_BIT, DOUBTFUL_AFTER } from './rules/limits.ts';
@@ -53,6 +54,7 @@ export async function record(
     if (ruleFor(senderOf(lists, source), type)?.nextBefore) {
       await tx.insert(awaited).values({ source, type, addedAt: receivedAt }).onConflictDoNothing();
     }
+    if (!isLive(type) && fact.outcome === 'ok') await tellGood(tx, lists, fact);
     if (type === 'gg.vyoh.server') {
       if (before) await noteSilence(tx, subject, before.receivedAt, receivedAt);
       await keepDatabases(tx, subject, reportOf(fact).databases, receivedAt);
@@ -72,6 +74,13 @@ export async function record(
     }
     return { duplicate: false, lastRoundAt };
   });
+}
+
+/** Only when the table of messages has one for it. */
+async function tellGood(tx: Transaction, lists: Lists, fact: NewFact & { receivedAt: Date }) {
+  const words = wordsOfGood(fact, lists);
+  if (rowOf(lists.messages, words.row).send === 'no') return;
+  await tx.insert(messages).values({ ...words, createdAt: fact.receivedAt });
 }
 
 /** What a signal remembers of the facts before its newest one. */

@@ -26,5 +26,13 @@ export const SETTLE = 3 * MINUTE;
 /** A failed deploy explains a site that went down with it, and not one of days later. */
 export const SAME_MOMENT = 5 * MINUTE;
 
+/** A problem that comes back within this time first uses its old message again. */
+export const COMES_BACK_WITHIN = HOUR;
+/** And when it is still open after this long, a new message takes the place of that. */
+export const TOLD_AGAIN_AFTER = 10 * MINUTE;
+
+/** How long the state shows a problem that was over before its message could leave. */
+export const MISSED_FOR = 7 * DAY;
+
 /** How long facts and closed problems stay. */
 export const KEPT_FOR = 180 * DAY;

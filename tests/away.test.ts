@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { buildApp } from '../src/server/app.ts';
-import { rounds } from '../src/server/rounds.ts';
+import { repeat } from '../src/server/repeat.ts';
 import { DAY, HOUR, MINUTE } from '../src/server/rules/time.ts';
 import { makeSimulation } from './simulation.ts';
 
@@ -192,10 +192,14 @@ describe('the rounds', () => {
     let count = 0;
     const app = buildApp({ logger: false, lists: world.lists });
     app.register(
-      rounds(async () => {
-        count += 1;
-        if (count === 2) throw new Error('the database went away');
-      }, 5),
+      repeat({
+        name: 'a round',
+        pause: 5,
+        do: async () => {
+          count += 1;
+          if (count === 2) throw new Error('the database went away');
+        },
+      }),
     );
     await app.ready();
     await vi.waitFor(() => expect(count).toBeGreaterThan(3));
