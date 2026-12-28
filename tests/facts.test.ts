@@ -24,7 +24,11 @@ test('keeps a fact, and answers as the contract says', async () => {
   const response = await post(sent, keys.get('backups.vyoh'));
 
   expect(response.statusCode).toBe(200);
-  expect(acceptedSchema.parse(response.json())).toEqual({ duplicate: false, lastRoundAt: null });
+  expect(acceptedSchema.parse(response.json())).toEqual({
+    duplicate: false,
+    lastRoundAt: null,
+    waiting: null,
+  });
   const [kept] = await db.select().from(facts);
   expect(kept).toMatchObject({
     source: 'backups.vyoh',
@@ -267,11 +271,18 @@ test('the real lists are good, and let nobody in who is not on them', async () =
   expect(response.statusCode).toBe(401);
 });
 
-test('a list with something else than a hash does not start', async () => {
+test.each([
+  ['something else than a hash', 'abc', 'Number 1 in a list has no SHA-256 hash'],
+  [
+    'the hash of an empty key',
+    'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+    'Number 1 in a list has the hash of an empty key',
+  ],
+])('a list with %s does not start', async (_, keyHash, reason) => {
   const [sender] = world.lists.senders;
-  const senders = sender ? [{ ...sender, keyHash: 'abc' }] : [];
+  const senders = sender ? [{ ...sender, keyHash }] : [];
   const app = buildApp({ logger: false, lists: { ...world.lists, senders } });
 
-  await expect(app.ready()).rejects.toThrow('Number 1 in a list has no SHA-256 hash');
+  await expect(app.ready()).rejects.toThrow(reason);
   await app.close();
 });

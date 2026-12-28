@@ -7,7 +7,10 @@
     // The webhook of the channel for what needs the owner.
     "DISCORD_MUST_ACT": "https://discord.com/api/webhooks/1/example",
     // The owner's id at Discord, for the mention.
-    "DISCORD_OWNER": "100000000000000000"
+    "DISCORD_OWNER": "100000000000000000",
+    // The ping address of the check at healthchecks.io that mails when neither pulse nor
+    // the deployer on vyoh can tell the owner anything.
+    "OUTSIDE_CHECK": "https://hc-ping.com/00000000-0000-0000-0000-000000000000"
   },
   "audience": "users" // "users", or "me" for a personal tool
 }

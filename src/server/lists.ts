@@ -14,6 +14,8 @@ export type Sender = Holder & {
   server?: string;
   /** What it may send, and whether that has to say before when the next one comes. */
   types: Partial<Record<FactType, { nextBefore: boolean }>>;
+  /** Hears which messages wait, because it tells the owner when pulse cannot. */
+  watchesPulse?: boolean;
 };
 
 export type Reader = Holder & {
@@ -57,10 +59,19 @@ const deployerOf = (server: string, keyHash: string): Sender => ({
   },
 });
 
+/** Not one on the server of pulse: that would be gone together with it. */
+const watching = (sender: Sender): Sender => ({
+  ...sender,
+  types: { ...sender.types, 'gg.vyoh.way-out': { nextBefore: false } },
+  watchesPulse: true,
+});
+
 /** Each program that starts to report adds itself here. Before that, pulse would call it late. */
 export const LISTS: Lists = {
   senders: [
-    deployerOf('vyoh', '7f12fff114708bbb334c80f770d24ff3223efcfc18df01a4009f9f342b17f56c'),
+    watching(
+      deployerOf('vyoh', '7f12fff114708bbb334c80f770d24ff3223efcfc18df01a4009f9f342b17f56c'),
+    ),
     deployerOf('vyoh-argus', 'adbc191d7bef61855ee311de1d8d78ab44d097355a99814e5dd074d8389edf8d'),
   ],
   readers: [],

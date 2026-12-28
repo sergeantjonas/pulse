@@ -32,6 +32,7 @@ export async function startDiscord() {
 
   function answer(method: string, path: string, sent: Sent): Answer {
     if (!path.startsWith(PATH)) return { status: 404, body: { code: 10015 } };
+    if (method === 'GET') return { status: 200, body: { id: '1' } };
     if (method !== 'DELETE' && (sent.content === '' || [...sent.content].length > 2_000)) {
       return { status: 400, body: { code: 50035 } };
     }

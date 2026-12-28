@@ -68,6 +68,8 @@ curl https://pulse.vyoh.gg/api/facts -H "authorization: Bearer $KEY" --json '{
   know what it lost, and that tells it that nothing came after this one.
 - **A 4xx** means that the fact is wrong, or that the sender may not send it. Sending
   it again does not help. The answer says why, and so does the log of pulse.
+- **The answer** says when pulse did its last round. The deployer on `vyoh`, which watches
+  pulse, also hears since when messages wait for Discord, and their titles.
 - **The types,** and what pulse reads in each, are in
   [`src/contract/fact.ts`](src/contract/fact.ts) and in `contract.json`. Any other
   field in `data` is kept as it is, for the console.
@@ -168,6 +170,19 @@ lost, that message comes twice, and the first one then stays as it was.
 It needs two secrets: `DISCORD_MUST_ACT`, the address of the channel's webhook, and
 `DISCORD_OWNER`, the id of the user to mention. With their examples nothing is sent, and
 neither is anything in the check of a new version.
+
+## When pulse cannot tell anything
+
+The deployer on `vyoh` tells the owner when pulse is silent for 10 minutes, or when a
+message waits 15 minutes for Discord. It does that at Discord too, with an address of its
+own. How is in the README of the deployer, in the platform repo.
+
+When that one cannot either, a check at healthchecks.io sends a mail. It expects a ping
+every 5 minutes, from pulse or from the deployer, and waits 10 minutes more. Pulse sends
+one only after a good round, and none while a message waits for 15 minutes
+(`src/server/outside-check.ts`). Its address is the secret `OUTSIDE_CHECK`. When
+healthchecks.io refuses the pings for an hour, that is a problem like any other: the fact
+`gg.vyoh.way-out`, from pulse itself. The deployer sends the same about its own two ways.
 
 ## The database
 

@@ -4,6 +4,7 @@ import { acceptedSchema, canBeKept, type Fact, factSchema } from '../contract/fa
 import type { Db } from './db/open.ts';
 import { checkHashes, whoAsks } from './keys.ts';
 import { type Lists, ruleFor, type Sender } from './lists.ts';
+import { lookAtWaiting } from './messages/waiting.ts';
 import { record } from './record.ts';
 import { refuse } from './refuse.ts';
 import { isLive } from './rules/fact.ts';
@@ -45,8 +46,9 @@ export const facts = (db: Db, lists: Lists, now: () => Date) => async (app: Serv
     },
     async (request) => {
       const fact = request.body;
+      const sender = senders.get(request);
       const { source, id, type, subject } = fact;
-      mayBeSent(fact, senders.get(request));
+      mayBeSent(fact, sender);
       const { outcome, nextBefore, text, ...data } = fact.data;
       const { duplicate, lastRoundAt } = await record(
         db,
@@ -67,7 +69,13 @@ export const facts = (db: Db, lists: Lists, now: () => Date) => async (app: Serv
       if (!duplicate && !isLive(type)) {
         app.log.info({ source, id, type, subject, outcome }, 'a fact');
       }
-      return { duplicate, lastRoundAt: lastRoundAt?.toISOString() ?? null };
+      // The titles say what is wrong, so nobody else gets them.
+      const waiting = sender?.watchesPulse ? await lookAtWaiting(db, lists, now()) : null;
+      return {
+        duplicate,
+        lastRoundAt: lastRoundAt?.toISOString() ?? null,
+        waiting: waiting && { ...waiting, since: waiting.since.toISOString() },
+      };
     },
   );
 };

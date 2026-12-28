@@ -4,6 +4,8 @@ import { after, between, earliest } from './time.ts';
 /** What pulse reports itself: one check of one site. */
 export const SITE = 'gg.vyoh.site';
 export const OWN_SOURCE = 'pulse';
+/** Whether something that tells the owner beside pulse works. */
+export const WAY_OUT = 'gg.vyoh.way-out';
 
 // These come every minute. When one does not arrive, the next one says more, so it
 // is not sent again. Of these pulse keeps only what changed.

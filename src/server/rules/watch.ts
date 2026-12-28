@@ -1,6 +1,6 @@
 import { type Lists, ruleFor, senderOf } from '../lists.ts';
 import { reportOf } from '../read-data.ts';
-import { dueOf, momentOf, OWN_SOURCE, SITE } from './fact.ts';
+import { dueOf, momentOf, OWN_SOURCE, SITE, WAY_OUT } from './fact.ts';
 import { A_DAY_AND_A_BIT } from './limits.ts';
 import { after } from './time.ts';
 import { keyOf, type Signal, type SignalName, type World } from './world.ts';
@@ -71,6 +71,8 @@ export function watch({ lists, signals, awaited }: Pick<World, 'lists' | 'signal
   for (const signal of signals.filter(({ source }) => source === OWN_SOURCE)) {
     const place = sites.get(signal.subject);
     if (signal.type === SITE && place) add(signal, place);
+    // On no server: pulse knows this also while the deployer beside it is silent.
+    if (signal.type === WAY_OUT) add(signal, {});
   }
   for (const signal of listed) {
     const server = senderOf(lists, signal.source)?.server;

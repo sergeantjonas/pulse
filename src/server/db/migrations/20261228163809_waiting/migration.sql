@@ -1,0 +1,1 @@
+ALTER TABLE "messages" ADD COLUMN "waits_since" timestamp with time zone;
