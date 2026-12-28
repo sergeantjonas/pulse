@@ -6,6 +6,10 @@ import pkg from '../../package.json' with { type: 'json' };
 import * as schema from './db/schema.ts';
 import { facts } from './facts.ts';
 import { LISTS, type Lists } from './lists.ts';
+import { doRound } from './round.ts';
+import { rounds } from './rounds.ts';
+import { TIME_BETWEEN_ROUNDS } from './rules/limits.ts';
+import { state } from './state.ts';
 
 // zod/mini has no texts of its own: without these, a refused request only
 // hears "Invalid input".
@@ -16,11 +20,14 @@ type PulseOptions = AppOptions & {
   lists?: Lists;
   /** The tests have a clock of their own. */
   now?: () => Date;
+  /** Only where the server really runs. A test does its own rounds. */
+  hasRounds?: boolean;
 };
 
 export function buildApp({
   lists = LISTS,
   now = () => new Date(),
+  hasRounds = false,
   ...options
 }: PulseOptions = {}): Server {
   const app = createServer({
@@ -30,5 +37,7 @@ export function buildApp({
   });
   const db = openDatabase(app, schema);
   app.register(facts(db, lists, now), { prefix: '/api' });
+  app.register(state(db, lists), { prefix: '/api' });
+  if (hasRounds) app.register(rounds(() => doRound(db, lists, now()), TIME_BETWEEN_ROUNDS));
   return app;
 }

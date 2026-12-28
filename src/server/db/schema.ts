@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   boolean,
   index,
@@ -8,6 +9,7 @@ import {
   smallint,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -90,12 +92,14 @@ export const awaited = pgTable(
     source: text().notNull(),
     type: text().notNull(),
     addedAt: moment('added_at').notNull(),
+    /** Since when it is off the list. Going back to an older version also does that. */
+    leftAt: moment('left_at'),
     ...judged,
   },
   (table) => [primaryKey({ columns: [table.source, table.type] })],
 );
 
-/** Every database that the newest report of its server names. */
+/** Every database that a report of its server names, or did until a day ago. */
 export const databases = pgTable(
   'databases',
   {
@@ -105,14 +109,46 @@ export const databases = pgTable(
     firstNamedAt: moment('first_named_at').notNull(),
     /** The last nightly round of backups that looked at it. */
     lastBackupAt: moment('last_backup_at'),
+    /** Since when no report names it. */
+    leftAt: moment('left_at'),
   },
   (table) => [primaryKey({ columns: [table.server, table.name] })],
 );
 
-/** Every time that facts could not come in, or were lost. */
+/** Every time that facts could not come in, or were lost. Without a server it was all of them. */
 export const gaps = pgTable('gaps', {
   id: uuid().primaryKey().defaultRandom(),
   from: moment('began_at').notNull(),
   until: moment('ended_at').notNull(),
-  reason: text({ enum: ['stopped', 'cut-off', 'restored'] }).notNull(),
+  reason: text({
+    enum: ['stopped', 'cut-off', 'restored', 'nothing-arrived', 'server-silent'],
+  }).notNull(),
+  server: text(),
 });
+
+/** One cause that something is wrong by. */
+export const problems = pgTable(
+  'problems',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    /** The same for as long as the cause is, and again when that comes back. */
+    key: text().notNull(),
+    kind: text().notNull(),
+    subject: text(),
+    server: text(),
+    /** When it began, as far as pulse can tell. */
+    since: moment('since').notNull(),
+    /** The signals that it explains. */
+    parts: jsonb().$type<{ source: string; type: string; subject: string | null }[]>().notNull(),
+    openedAt: moment('opened_at').notNull(),
+    closedAt: moment('closed_at'),
+    /** Gone: what it was about no longer exists. Part: another problem explains it. */
+    ending: text({ enum: ['solved', 'gone', 'part'] }),
+    partOf: uuid('part_of'),
+  },
+  (table) => [
+    // One cause is one problem.
+    uniqueIndex('problems_open').on(table.key).where(sql`${table.closedAt} is null`),
+    index('problems_closed_at').on(table.closedAt),
+  ],
+);

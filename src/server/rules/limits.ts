@@ -1,0 +1,30 @@
+import { DAY, HOUR, MINUTE, SECOND } from './time.ts';
+
+export const TIME_BETWEEN_ROUNDS = 15 * SECOND;
+
+/** Without a round for this long, pulse was away. A deploy of pulse mostly stays under it. */
+export const AWAY_AFTER = MINUTE;
+/** How long senders get to catch up, after a time in which their facts could not come in. */
+export const CATCH_UP = 10 * MINUTE;
+/** After a gap of this long, a fact can be missing for good: some senders stop trying. */
+export const LONG_GAP = HOUR;
+/** What comes once a day comes within this, also when one night takes longer than another. */
+export const A_DAY_AND_A_BIT = 26 * HOUR;
+
+/** A clock that differs more is wrong. */
+export const LARGEST_CLOCK_ERROR = MINUTE;
+
+/** How many checks in a row fail before a site is down. There is one every minute. */
+export const CHECKS_UNTIL_DOWN = 3;
+export const TIME_UNTIL_DOWN = (CHECKS_UNTIL_DOWN - 1) * MINUTE;
+/** After this long without a report, a server may be about to fall silent. */
+export const DOUBTFUL_AFTER = 2 * MINUTE;
+/** How long a problem waits at most for the one that it may be a part of. */
+export const LONGEST_WAIT = 5 * MINUTE;
+/** What comes back does so in parts: the deployer of a server before its sites. */
+export const SETTLE = 3 * MINUTE;
+/** A failed deploy explains a site that went down with it, and not one of days later. */
+export const SAME_MOMENT = 5 * MINUTE;
+
+/** How long facts and closed problems stay. */
+export const KEPT_FOR = 180 * DAY;

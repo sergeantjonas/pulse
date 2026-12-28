@@ -1,4 +1,5 @@
-import { after, between, earliest, MINUTE } from './time.ts';
+import { LARGEST_CLOCK_ERROR } from './limits.ts';
+import { after, between, earliest } from './time.ts';
 
 /** What pulse reports itself: one check of one site. */
 export const SITE = 'gg.vyoh.site';
@@ -7,8 +8,6 @@ export const OWN_SOURCE = 'pulse';
 // These come every minute. When one does not arrive, the next one says more, so it
 // is not sent again. Of these pulse keeps only what changed.
 const LIVE: ReadonlySet<string> = new Set(['gg.vyoh.server', SITE]);
-
-const LARGEST_CLOCK_ERROR = MINUTE;
 
 export type Said = {
   type: string;
