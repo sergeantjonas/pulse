@@ -1,0 +1,116 @@
+import { createHash, randomBytes } from 'node:crypto';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import type { Fact } from '../src/contract/fact.ts';
+import { buildApp } from '../src/server/app.ts';
+import type { Lists, Sender } from '../src/server/lists.ts';
+import { HOUR, MINUTE } from '../src/server/rules/time.ts';
+
+/** Two servers that report, each with its nightly backups. */
+export const SENDERS: Omit<Sender, 'keyHash'>[] = ['vyoh', 'vyoh-argus'].flatMap((server) => [
+  {
+    source: `deployer.${server}`,
+    server,
+    types: {
+      'gg.vyoh.server': { nextBefore: true },
+      'gg.vyoh.container': { nextBefore: false },
+      'gg.vyoh.deploy': { nextBefore: false },
+      'gg.vyoh.restore': { nextBefore: false },
+    },
+  },
+  { source: `backups.${server}`, server, types: { 'gg.vyoh.backups': { nextBefore: true } } },
+]);
+
+type FactOf<Type extends Fact['type']> = Extract<Fact, { type: Type }>;
+type Change<Type extends Fact['type']> = Partial<Omit<FactOf<Type>, 'data'>> & {
+  data?: Partial<FactOf<Type>['data']>;
+};
+
+/** Pulse with a database, senders and a clock of its own. */
+export function makeWorld(change: Partial<Lists> = {}) {
+  const keys = new Map(
+    [...SENDERS.map(({ source }) => source), 'console'].map((name) => [
+      name,
+      randomBytes(32).toString('base64url'),
+    ]),
+  );
+  const keyHash = (name: string) =>
+    createHash('sha256')
+      .update(keys.get(name) ?? '')
+      .digest('hex');
+  const lists: Lists = {
+    senders: SENDERS.map((sender) => ({ ...sender, keyHash: keyHash(sender.source) })),
+    readers: [{ name: 'console', keyHash: keyHash('console') }],
+    sites: [],
+    ownServer: 'vyoh-argus',
+    ownProject: 'pulse',
+    ...change,
+  };
+
+  let now = new Date('2027-01-10T12:00:00Z');
+  let count = 0;
+  const db = drizzle(process.env.DATABASE_URL ?? '');
+  const app = buildApp({ logger: false, lists, now: () => now });
+
+  const post = (body: object, key: string | undefined) =>
+    app.inject({
+      method: 'POST',
+      url: '/api/facts',
+      headers: key === undefined ? {} : { authorization: `Bearer ${key}` },
+      payload: body,
+    });
+
+  /** A good fact of this kind, sent now. A server and its backups say when they come again. */
+  function fact<Type extends Fact['type']>(
+    source: string,
+    type: Type,
+    subject: string,
+    { data, ...envelope }: Change<Type> = {},
+  ) {
+    count += 1;
+    const usual: Record<Fact['type'], object> = {
+      'gg.vyoh.server': {
+        nextBefore: inFuture(5 * MINUTE),
+        projects: [],
+        containers: [],
+        databases: [],
+      },
+      'gg.vyoh.backups': { nextBefore: inFuture(27 * HOUR), databases: [] },
+      'gg.vyoh.container': {},
+      'gg.vyoh.deploy': {},
+      'gg.vyoh.restore': { dumpedAt: now.toISOString() },
+    };
+    return {
+      specversion: '1.0',
+      id: `${count}`,
+      source,
+      type,
+      subject,
+      time: now.toISOString(),
+      ...envelope,
+      data: { outcome: 'ok', ...usual[type], ...data },
+    };
+  }
+
+  const inFuture = (ms: number) => new Date(now.getTime() + ms).toISOString();
+
+  return {
+    app,
+    lists,
+    db,
+    keys,
+    fact,
+    post,
+    inFuture,
+    now: () => now,
+    wait: (ms: number) => {
+      now = new Date(now.getTime() + ms);
+    },
+    /** Sends a fact with the key of its sender, and gives what pulse answers. */
+    async send(sent: { source: string }) {
+      const response = await post(sent, keys.get(sent.source));
+      if (response.statusCode !== 200) throw new Error(response.body);
+      return response.json<{ duplicate: boolean; lastRoundAt: string | null }>();
+    },
+    close: () => Promise.all([app.close(), db.$client.end()]),
+  };
+}
