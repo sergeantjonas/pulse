@@ -12,6 +12,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+import type { Kind } from '../rules/board.ts';
 
 // Every table has to be exported from this file: `pnpm verify` reads them here.
 
@@ -24,6 +25,8 @@ export const self = pgTable('self', {
   lastRoundAt: moment('last_round_at'),
   /** Since when it reaches nothing outside its own server. */
   cutOffSince: moment('cut_off_since'),
+  /** The last day in Brussels on which it looked whether a reminder had to go out. */
+  remindedOn: text('reminded_on'),
 });
 
 /** What a fact says. The newest one of a signal is in both tables below. */
@@ -133,7 +136,7 @@ export const problems = pgTable(
     id: uuid().primaryKey().defaultRandom(),
     /** The same for as long as the cause is, and again when that comes back. */
     key: text().notNull(),
-    kind: text().notNull(),
+    kind: text().$type<Kind>().notNull(),
     subject: text(),
     server: text(),
     /** When it began, as far as pulse can tell. */
@@ -151,4 +154,36 @@ export const problems = pgTable(
     uniqueIndex('problems_open').on(table.key).where(sql`${table.closedAt} is null`),
     index('problems_closed_at').on(table.closedAt),
   ],
+);
+
+/**
+ * What Discord has to show. A round says what that is, and `tell.ts` brings Discord up
+ * to it. So nothing is lost while Discord is away: the difference stays.
+ */
+export const messages = pgTable(
+  'messages',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    /** Its row in the table of messages. */
+    row: text().notNull(),
+    createdAt: moment('created_at').notNull(),
+    /** Null for a good fact and for a reminder. */
+    problemId: uuid('problem_id').references(() => problems.id, { onDelete: 'cascade' }),
+    /** Whether the problem is over. Without a `discordId`, it was before this could leave. */
+    isOver: boolean('is_over').notNull().default(false),
+    /** What the text was made of. With something else, it is made again. */
+    basis: text(),
+    title: text().notNull(),
+    /** All of it as it has to be, with the title and without the mention. */
+    text: text().notNull(),
+    /** The same as Discord has it. */
+    sentText: text('sent_text'),
+    /** What Discord calls it. Null until Discord took it. */
+    discordId: text('discord_id'),
+    /** When a new message takes its place: the problem came back, and nobody was told. */
+    replaceAt: moment('replace_at'),
+    /** The one at Discord whose place was taken, until that is removed. */
+    replacedId: text('replaced_id'),
+  },
+  (table) => [uniqueIndex('messages_problem').on(table.problemId)],
 );

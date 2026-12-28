@@ -1,5 +1,5 @@
 import { backupsOf } from '../read-data.ts';
-import type { Board } from './board.ts';
+import type { Board, Kind } from './board.ts';
 import { isLive } from './fact.ts';
 import { isLong, isOwn, nameOf } from './gaps.ts';
 import { A_DAY_AND_A_BIT, CATCH_UP, DOUBTFUL_AFTER, LONGEST_WAIT, SETTLE } from './limits.ts';
@@ -163,7 +163,7 @@ function findServerProblems(context: Context) {
 }
 
 /** Whether the server is down, or only its deployer. Its sites say so, and nothing else can. */
-function kindOfSilence({ watched, states, world }: Context, server: string): string {
+function kindOfSilence({ watched, states, world }: Context, server: string): Kind {
   if (states.servers.down.has(server)) return 'server-down';
   // Pulse runs on that one.
   if (server === world.lists.ownServer) return 'deployer-silent';
@@ -208,7 +208,9 @@ function findDatabaseProblems({ watched, states, board, world }: Context) {
 
 /** A time in which facts can have been lost, for as long as something is unknown by it. */
 function findGapProblems({ watched, states, board, world, isOpen }: Context) {
-  for (const gap of world.gaps.filter(isLong)) {
+  for (const gap of world.gaps) {
+    const { reason } = gap;
+    if (reason === 'server-silent' || !isLong(gap)) continue;
     const key = `gap ${gap.id}`;
     board.known.add(key);
     // Without what comes every minute, and what was wrong before: that is a problem already.
@@ -219,7 +221,7 @@ function findGapProblems({ watched, states, board, world, isOpen }: Context) {
     // Also when nothing is late: until then, that is not known.
     if (parts.length === 0 && !canCatchUp) continue;
     board.problems.set(key, {
-      kind: nameOf(gap),
+      kind: nameOf({ reason }),
       subject: null,
       server: world.lists.ownServer,
       since: gap.from,

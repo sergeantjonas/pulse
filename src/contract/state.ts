@@ -10,7 +10,7 @@ const signalName = {
   subject: orNull(z.string(), 'null when nothing was heard yet.'),
 };
 
-const problem = z.object({
+const about = {
   id: z.string(),
   // No list of its values: a new one would count as a break of this contract.
   kind: z
@@ -29,6 +29,17 @@ const problem = z.object({
     .check(
       z.describe(
         'Every signal that this one problem explains. With "failed" and "late", the first is what it is about.',
+      ),
+    ),
+};
+
+const problem = z.object({
+  ...about,
+  message: z
+    .string()
+    .check(
+      z.describe(
+        '"sent" when the owner was told, "waiting" when a message has yet to leave, and "none" when there is no message for this kind. More can come.',
       ),
     ),
 });
@@ -67,6 +78,13 @@ export const stateSchema = z.object({
     'When pulse last worked this out. When that is long ago, everything is unknown.',
   ),
   problems: z.array(problem).check(z.describe('What is open now, the oldest first.')),
+  missed: z
+    .array(z.object({ ...about, closedAt: moment() }))
+    .check(
+      z.describe(
+        'Of the last 7 days, what was over before its message could leave, the newest first. The owner was not told.',
+      ),
+    ),
   signals: z.array(signal),
 });
 

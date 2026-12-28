@@ -1,7 +1,26 @@
 import type { SignalName } from './world.ts';
 
+/** What pulse finds out itself. */
+export type OwnKind =
+  | 'server-down'
+  | 'deployer-silent'
+  | 'server-silent'
+  | 'sites-down'
+  | 'group-down'
+  | 'nothing-arrives'
+  | 'cut-off'
+  | 'checks-late'
+  | 'database-without-backup'
+  | 'pulse-was-away'
+  | 'pulse-was-cut-off'
+  | 'pulse-was-restored'
+  | 'nothing-arrived';
+
+/** "failed" and "late" are about one signal. Each kind has a row in the table of messages. */
+export type Kind = 'failed' | 'late' | OwnKind;
+
 export type Problem = {
-  kind: string;
+  kind: Kind;
   /** What it is about, such as a project, a server or a group. */
   subject: string | null;
   server: string | null;

@@ -1,4 +1,5 @@
 import type { FactType } from '../contract/fact.ts';
+import { MESSAGES, type Table } from './messages/table.ts';
 
 /** Whoever has a key. Keys are random and long, so their hashes may be public. */
 export type Holder = {
@@ -33,6 +34,8 @@ export type Lists = {
   ownServer: string;
   /** What the deployer calls pulse. */
   ownProject: string;
+  /** What is sent to Discord for each kind of problem, and with which text. */
+  messages: Table;
 };
 
 /** Each program that starts to report adds itself here. Before that, pulse would call it late. */
@@ -42,6 +45,7 @@ export const LISTS: Lists = {
   sites: [],
   ownServer: 'vyoh-argus',
   ownProject: 'pulse',
+  messages: MESSAGES,
 };
 
 export const senderOf = (lists: Lists, source: string): Sender | undefined =>

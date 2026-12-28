@@ -14,14 +14,15 @@ export const isLong = ({ from, until, reason }: Omit<Gap, 'id'>): boolean =>
   reason !== 'server-silent' && (reason === 'restored' || between(from, until) > LONG_GAP);
 
 /** What a gap is called, in the state of what it excuses and in the problem about it. */
-export const nameOf = ({ reason }: Pick<Gap, 'reason'>): string =>
-  ({
-    stopped: 'pulse-was-away',
-    'cut-off': 'pulse-was-cut-off',
-    restored: 'pulse-was-restored',
-    'nothing-arrived': 'nothing-arrived',
-    'server-silent': 'server-was-silent',
-  })[reason];
+export const nameOf = <Reason extends Gap['reason']>({ reason }: { reason: Reason }) =>
+  NAMES[reason];
+const NAMES = {
+  stopped: 'pulse-was-away',
+  'cut-off': 'pulse-was-cut-off',
+  restored: 'pulse-was-restored',
+  'nothing-arrived': 'nothing-arrived',
+  'server-silent': 'server-was-silent',
+} as const satisfies Record<Gap['reason'], string>;
 
 /**
  * The times without facts that ended just now. That of one server is not here: its next

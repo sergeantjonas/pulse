@@ -1,13 +1,13 @@
 # pulse
 
-Takes facts from servers and projects, and works out what is late or broken.
+Takes facts from servers and projects, works out what is late or broken, and tells the
+owner on Discord.
 
 Servers, deployers, backups and scripts tell pulse what happened, and before when
 they will tell again. Every 15 seconds pulse works out what failed and what stayed
 away, and which of that has one cause. The plan is in
 [`docs/pulse.md`](https://github.com/sergeantjonas/platform/blob/main/docs/pulse.md) of
-the platform repo. Pulse is not online yet: it tells nobody what it finds until
-step 6 of that plan.
+the platform repo.
 
 For own use, without support. It has no licence.
 
@@ -118,9 +118,44 @@ A problem closes in one of three ways, which the table `problems` keeps: `solved
 `gone` when what it was about no longer exists, and `part` when another problem
 explains it. One that comes back is a new problem with the same `key`.
 
+`missed` in the same answer has what was over in the last 7 days before its message could
+leave, so nobody was told.
+
 The rules are in [`src/server/rules/`](src/server/rules/), from what is known to what
 is wrong. They read no clock and no database. The limits, such as the 26 hours, are
 in `limits.ts`.
+
+## Messages
+
+Every problem gives one message at Discord with a mention of the owner. It changes to
+"Solved after 2 h 10 min: …" when the problem is over, and a change notifies nobody.
+
+**What is sent is one table,** in [`src/server/messages/table.ts`](src/server/messages/table.ts).
+A row says whether there is a message, whether it mentions the owner, between which hours
+it may leave, and its text. No other place decides about a message or holds a text of one.
+A new type of fact or a new kind of problem does not compile without its rows.
+
+- **A row with `send: 'no'`** only stops the message. The problem stays in the state, where
+  `message` is then `none`.
+- **A good fact** can have a message too: the rows that end in `good`. None is sent now.
+  A skipped one never has one, and neither has a report, which comes every minute.
+- **A problem that comes back within an hour** uses its old message again, without a
+  mention. When it is still open 10 minutes later, a new one with a mention takes its place.
+- **A problem that is over before its message could leave** is not sent.
+- **At 9 in the morning** in Brussels, one reminder names what is still open, and says how
+  many problems have no message.
+- **The text follows** what the problem is and its newest fact. Of a report, which comes
+  every minute, only the first counts. A changed row counts from the next problem on.
+- **What a sender writes** is shown as plain text on one line, and can mention nobody.
+
+A round writes what Discord has to show in the table `messages`, in its own transaction.
+Every 5 seconds `tell.ts` sends what differs from what Discord has. So nothing is lost while
+Discord is away or while pulse starts again. When Discord took a message and its answer got
+lost, that message comes twice, and the first one then stays as it was.
+
+It needs two secrets: `DISCORD_MUST_ACT`, the address of the channel's webhook, and
+`DISCORD_OWNER`, the id of the user to mention. With their examples nothing is sent, and
+neither is anything in the check of a new version.
 
 ## The database
 
@@ -160,7 +195,7 @@ how to release the hold.
 | `platform.jsonc` | name, address and audience of the project                   |
 | `contract.json`  | what other projects may use, written by a command           |
 | `src/contract/`  | the shape of what the API takes and answers                 |
-| `src/server/`    | the API                                                     |
+| `src/server/`    | the API, the rules and the messages                         |
 | `src/web/`       | the styles of the one page, which only says what this is    |
 | `tests/`         | API tests (`*.test.ts`), page and image tests (`*.spec.ts`) |
 | `.github/`       | the pipeline, the same in every project                     |

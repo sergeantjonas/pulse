@@ -1,11 +1,14 @@
 import type { Server } from '@vyoh/server';
-import { isNull } from 'drizzle-orm';
+import { and, desc, eq, gte, isNull, ne } from 'drizzle-orm';
 import { type State, stateSchema } from '../contract/state.ts';
 import type { Db } from './db/open.ts';
 import { readSignals } from './db/read.ts';
-import { problems, self } from './db/schema.ts';
+import { messages, problems, self } from './db/schema.ts';
 import { checkHashes, whoAsks } from './keys.ts';
 import type { Lists } from './lists.ts';
+import { rowOf } from './messages/words.ts';
+import { MISSED_FOR } from './rules/limits.ts';
+import { after } from './rules/time.ts';
 import { type Watched, watch } from './rules/watch.ts';
 
 /** Everything that pulse knows, as the last round left it. */
@@ -39,28 +42,60 @@ async function readState(db: Db, lists: Lists): Promise<State> {
   return db.transaction(
     async (tx) => {
       const [row] = await tx.select().from(self);
-      const open = await tx
-        .select()
-        .from(problems)
+      const withMessages = () =>
+        tx
+          .select({ problem: problems, message: messages })
+          .from(problems)
+          .leftJoin(messages, eq(messages.problemId, problems.id));
+      const open = await withMessages()
         .where(isNull(problems.closedAt))
         .orderBy(problems.openedAt, problems.key);
+      // Without a round there is nothing to miss.
+      const limit = after(row?.lastRoundAt ?? new Date(0), -MISSED_FOR);
+      const missed = await withMessages()
+        .where(
+          and(
+            gte(problems.closedAt, limit),
+            // What is part of another problem is told with that one.
+            ne(problems.ending, 'part'),
+            eq(messages.isOver, true),
+            isNull(messages.discordId),
+          ),
+        )
+        .orderBy(desc(problems.closedAt), problems.key);
       const watched = watch({ lists, ...(await readSignals(tx)) });
       return {
         lastRoundAt: textOf(row?.lastRoundAt),
-        problems: open.map(({ id, kind, subject, server, since, openedAt, parts }) => ({
-          id,
-          kind,
-          subject,
-          server,
-          parts,
-          since: since.toISOString(),
-          openedAt: openedAt.toISOString(),
+        problems: open.map(({ problem, message }) => ({
+          ...tellAbout(problem),
+          message: hasLeft(message, lists),
+        })),
+        missed: missed.map(({ problem }) => ({
+          ...tellAbout(problem),
+          closedAt: (problem.closedAt ?? problem.openedAt).toISOString(),
         })),
         signals: watched.map(describe),
       };
     },
     { isolationLevel: 'repeatable read', accessMode: 'read only' },
   );
+}
+
+type Problem = typeof problems.$inferSelect;
+const tellAbout = ({ id, kind, subject, server, since, openedAt, parts }: Problem) => ({
+  id,
+  kind,
+  subject,
+  server,
+  parts,
+  since: since.toISOString(),
+  openedAt: openedAt.toISOString(),
+});
+
+function hasLeft(message: typeof messages.$inferSelect | null, lists: Lists): string {
+  if (message?.discordId) return 'sent';
+  if (!message || rowOf(lists.messages, message.row).send === 'no') return 'none';
+  return 'waiting';
 }
 
 const textOf = (moment: Date | null | undefined) => moment?.toISOString() ?? null;
