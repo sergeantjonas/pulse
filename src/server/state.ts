@@ -5,7 +5,7 @@ import type { Db } from './db/open.ts';
 import { readSignals } from './db/read.ts';
 import { messages, problems, self } from './db/schema.ts';
 import { checkHashes, whoAsks } from './keys.ts';
-import type { Lists } from './lists.ts';
+import { type Lists, readersOf } from './lists.ts';
 import { rowOf } from './messages/words.ts';
 import { MISSED_FOR } from './rules/limits.ts';
 import { after } from './rules/time.ts';
@@ -27,7 +27,7 @@ export const state = (db: Db, lists: Lists) => async (app: Server) => {
       },
       schema: { response: { 200: stateSchema } },
       onRequest: async (request) => {
-        whoAsks(lists.readers, request);
+        whoAsks(readersOf(lists, 'state'), request);
       },
     },
     async (_request, reply) => {

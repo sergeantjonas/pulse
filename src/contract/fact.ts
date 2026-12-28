@@ -18,6 +18,7 @@ const text = (most: number) =>
       z.refine(canBeKept, 'may not contain NUL or half a character'),
     );
 const moment = () => z.iso.datetime({ offset: true });
+const amount = (about: string) => z.number().check(z.nonnegative(), z.describe(about));
 
 /** What pulse decides on. Everything beside it is kept for the console. */
 const said = {
@@ -82,8 +83,20 @@ export const factSchema = z.discriminatedUnion(
         )
         .check(z.describe('Every project on the list of this server.')),
       containers: z
-        .array(z.looseObject({ name: text(200) }))
+        .array(
+          z.looseObject({
+            name: text(200),
+            memory: z.optional(amount('In bytes. Left out for one that does not run.')),
+            memoryLimit: z.optional(amount('In bytes. Left out when it has none.')),
+            cpuSeconds: z.optional(amount('Since it started. Left out for one that does not run.')),
+            restarts: z.optional(amount('As Docker counts them.')),
+          }),
+        )
         .check(z.describe('Every container on this server, also one that does not run.')),
+      disk: z.optional(z.looseObject({ free: amount('In bytes.'), total: amount('In bytes.') })),
+      memory: z.optional(
+        z.looseObject({ available: amount('In bytes.'), total: amount('In bytes.') }),
+      ),
       databases: z
         .array(text(100))
         .check(z.describe('Every database on this server, also of a project that left the list.')),

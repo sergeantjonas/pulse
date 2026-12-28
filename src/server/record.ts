@@ -29,9 +29,22 @@ export async function record(
       .values(fact)
       .onConflictDoNothing()
       .returning({ id: facts.id });
-    if (written.length === 0) return { duplicate: true, lastRoundAt };
-
     const { source, type, subject } = fact;
+    if (written.length === 0) {
+      // Who sends its newest one again says that nothing came after it. That counts after
+      // a restore, when pulse cannot know what it lost.
+      if (!isLive(type)) {
+        const isNewest = and(isSignal(fact), eq(signals.factId, fact.id));
+        const known = await tx.update(signals).set({ receivedAt }).where(isNewest).returning();
+        // It stays for as long as it is the newest, or half a year later it would be new.
+        if (known.length > 0) {
+          const isThis = and(eq(facts.source, source), eq(facts.id, fact.id));
+          await tx.update(facts).set({ receivedAt }).where(isThis);
+        }
+      }
+      return { duplicate: true, lastRoundAt };
+    }
+
     const [before] = await tx.select().from(signals).where(isSignal(fact));
     // One that waited at its sender can come in after a newer one.
     if (before && !isLive(type) && momentOf(fact) < momentOf(before))

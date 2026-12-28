@@ -145,6 +145,31 @@ describe('a restored database', () => {
     expect(await signal('backups', 'vyoh')).toMatchObject({ state: 'late' });
   });
 
+  test('knows again what a sender says once more', async () => {
+    const deploy = (name: string) =>
+      fact('deployer.vyoh', 'gg.vyoh.deploy', name, { id: name, time: world.inFuture(0) });
+    const older = { ...deploy('hello'), id: 'older', time: world.inFuture(-MINUTE) };
+    await send(older);
+    const sent = [deploy('hello'), deploy('notes')];
+    for (const each of sent) await send(each);
+    await run(1);
+    await restore(MINUTE / 2);
+    await round();
+    const why = 'pulse-was-restored';
+    expect(await signal('deploy', 'hello')).toMatchObject({ state: 'unknown', why });
+
+    // One that is not the newest says nothing.
+    expect(await send(older)).toMatchObject({ duplicate: true });
+    await run(1);
+    expect(await signal('deploy', 'hello')).toMatchObject({ state: 'unknown', why });
+
+    for (const each of sent) expect(await send(each)).toMatchObject({ duplicate: true });
+    await run(11);
+
+    expect(await signal('deploy', 'hello')).toMatchObject({ state: 'fine' });
+    expect(await history()).toEqual(['pulse-was-restored (solved)']);
+  });
+
   test('is one problem with the time that pulse was away for it', async () => {
     await stop(3 * HOUR);
     expect(await problems()).toEqual(['pulse-was-away']);

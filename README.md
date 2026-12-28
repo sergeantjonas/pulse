@@ -63,7 +63,9 @@ curl https://pulse.vyoh.gg/api/facts -H "authorization: Bearer $KEY" --json '{
 ```
 
 - **A 200** means that pulse has it, also when it had it already. Until then the
-  sender keeps the fact and sends it again.
+  sender keeps the fact and sends it again. A sender can also send its newest one again
+  after that, as the deployers do every hour. When pulse is back from a dump, it cannot
+  know what it lost, and that tells it that nothing came after this one.
 - **A 4xx** means that the fact is wrong, or that the sender may not send it. Sending
   it again does not help. The answer says why, and so does the log of pulse.
 - **The types,** and what pulse reads in each, are in
@@ -124,6 +126,16 @@ leave, so nobody was told.
 The rules are in [`src/server/rules/`](src/server/rules/), from what is known to what
 is wrong. They read no clock and no database. The limits, such as the 26 hours, are
 in `limits.ts`.
+
+## Numbers
+
+`GET /api/metrics` gives the numbers in the newest reports of the servers, in the form that
+Prometheus reads: disk and memory of each server, and memory, processor time and restarts
+of each container. A server that is silent has none, so an old number never looks like a
+new one. Each name has a line that says what it is.
+
+A reader is in the same file as the senders, with the hash of its key, and its key opens one
+address: the state or the numbers. Neither has a reader yet.
 
 ## Messages
 

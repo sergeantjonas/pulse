@@ -29,7 +29,7 @@ type Change<Type extends Fact['type']> = Partial<Omit<FactOf<Type>, 'data'>> & {
 /** Pulse with a database, senders and a clock of its own. */
 export function makeWorld(change: Partial<Lists> = {}) {
   const keys = new Map(
-    [...SENDERS.map(({ source }) => source), 'console'].map((name) => [
+    [...SENDERS.map(({ source }) => source), 'console', 'prometheus'].map((name) => [
       name,
       randomBytes(32).toString('base64url'),
     ]),
@@ -40,7 +40,10 @@ export function makeWorld(change: Partial<Lists> = {}) {
       .digest('hex');
   const lists: Lists = {
     senders: SENDERS.map((sender) => ({ ...sender, keyHash: keyHash(sender.source) })),
-    readers: [{ name: 'console', keyHash: keyHash('console') }],
+    readers: [
+      { name: 'console', keyHash: keyHash('console'), reads: 'state' },
+      { name: 'prometheus', keyHash: keyHash('prometheus'), reads: 'metrics' },
+    ],
     sites: [],
     ownServer: 'vyoh-argus',
     ownProject: 'pulse',

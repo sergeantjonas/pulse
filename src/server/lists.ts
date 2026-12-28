@@ -16,6 +16,12 @@ export type Sender = Holder & {
   types: Partial<Record<FactType, { nextBefore: boolean }>>;
 };
 
+export type Reader = Holder & {
+  name: string;
+  /** The one address that its key opens. */
+  reads: 'state' | 'metrics';
+};
+
 export type Site = {
   address: string;
   /** Left out for a site that is on no server of ours. */
@@ -26,8 +32,8 @@ export type Site = {
 
 export type Lists = {
   senders: Sender[];
-  /** Who may ask for the state. */
-  readers: (Holder & { name: string })[];
+  /** Who may ask for the state, or for the numbers. */
+  readers: Reader[];
   /** Beside the projects, which come from the reports of the deployers. */
   sites: Site[];
   /** Where pulse runs. When it cannot reach that server, that says nothing about the network. */
@@ -38,9 +44,25 @@ export type Lists = {
   messages: Table;
 };
 
+/** A deployer says every minute how its server is. The rest it tells when it happens. */
+const deployerOf = (server: string, keyHash: string): Sender => ({
+  source: `deployer.${server}`,
+  server,
+  keyHash,
+  types: {
+    'gg.vyoh.server': { nextBefore: true },
+    'gg.vyoh.container': { nextBefore: false },
+    'gg.vyoh.deploy': { nextBefore: false },
+    'gg.vyoh.restore': { nextBefore: false },
+  },
+});
+
 /** Each program that starts to report adds itself here. Before that, pulse would call it late. */
 export const LISTS: Lists = {
-  senders: [],
+  senders: [
+    deployerOf('vyoh', '7f12fff114708bbb334c80f770d24ff3223efcfc18df01a4009f9f342b17f56c'),
+    deployerOf('vyoh-argus', 'adbc191d7bef61855ee311de1d8d78ab44d097355a99814e5dd074d8389edf8d'),
+  ],
   readers: [],
   sites: [],
   ownServer: 'vyoh-argus',
@@ -50,6 +72,9 @@ export const LISTS: Lists = {
 
 export const senderOf = (lists: Lists, source: string): Sender | undefined =>
   lists.senders.find((sender) => sender.source === source);
+
+export const readersOf = (lists: Lists, reads: Reader['reads']): Reader[] =>
+  lists.readers.filter((reader) => reader.reads === reads);
 
 /** What the list says about a type of this sender, and nothing when it may not send that. */
 export function ruleFor(

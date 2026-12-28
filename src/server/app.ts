@@ -8,6 +8,7 @@ import { facts } from './facts.ts';
 import { LISTS, type Lists } from './lists.ts';
 import { type Discord, openChannel } from './messages/discord.ts';
 import { makeTeller, TIME_BETWEEN_TELLS } from './messages/tell.ts';
+import { metrics } from './metrics.ts';
 import { repeat } from './repeat.ts';
 import { doRound } from './round.ts';
 import { TIME_BETWEEN_ROUNDS } from './rules/limits.ts';
@@ -43,6 +44,7 @@ export function buildApp({
   const db = openDatabase(app, schema);
   app.register(facts(db, lists, now), { prefix: '/api' });
   app.register(state(db, lists), { prefix: '/api' });
+  app.register(metrics(db, lists, now), { prefix: '/api' });
   if (hasRounds) {
     const round = () => doRound(db, lists, now());
     app.register(repeat({ name: 'a round', do: round, pause: TIME_BETWEEN_ROUNDS }));
