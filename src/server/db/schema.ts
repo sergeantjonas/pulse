@@ -184,6 +184,8 @@ export const messages = pgTable(
     replaceAt: moment('replace_at'),
     /** The one at Discord whose place was taken, until that is removed. */
     replacedId: text('replaced_id'),
+    /** Since when Discord has to be told something of it. Null when it has everything. */
+    waitsSince: moment('waits_since'),
   },
   (table) => [uniqueIndex('messages_problem').on(table.problemId)],
 );

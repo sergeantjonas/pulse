@@ -98,6 +98,17 @@ export const MESSAGES: Table = {
     title: 'Nightly backups of {name} are late',
     text: `${LATE}\n${BACKUPS}`,
   },
+  'gg.vyoh.way-out good': { send: 'no', title: '{sender} can use {name} again' },
+  'gg.vyoh.way-out failed': {
+    send: 'mention',
+    title: '{sender} cannot use {name}',
+    text: `${REASON}\nIt is there for when pulse cannot tell you something.\nFirst: look at the address that {sender} has for it`,
+  },
+  'gg.vyoh.way-out late': {
+    send: 'mention',
+    title: '{sender} did not look at {name}',
+    text: `${LATE}\n${DEPLOYER}`,
+  },
   'gg.vyoh.server failed': {
     send: 'mention',
     title: 'Server {name} says that something is wrong',

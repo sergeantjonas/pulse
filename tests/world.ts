@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { drizzle } from 'drizzle-orm/node-postgres';
-import type { Fact } from '../src/contract/fact.ts';
+import type * as z from 'zod/mini';
+import type { acceptedSchema, Fact } from '../src/contract/fact.ts';
 import { buildApp } from '../src/server/app.ts';
 import type { Lists, Sender } from '../src/server/lists.ts';
 import { MESSAGES } from '../src/server/messages/table.ts';
@@ -16,11 +17,14 @@ export const SENDERS: Omit<Sender, 'keyHash'>[] = ['vyoh', 'vyoh-argus'].flatMap
       'gg.vyoh.container': { nextBefore: false },
       'gg.vyoh.deploy': { nextBefore: false },
       'gg.vyoh.restore': { nextBefore: false },
+      ...(server === 'vyoh' && { 'gg.vyoh.way-out': { nextBefore: false } }),
     },
+    watchesPulse: server === 'vyoh',
   },
   { source: `backups.${server}`, server, types: { 'gg.vyoh.backups': { nextBefore: true } } },
 ]);
 
+type Accepted = z.infer<typeof acceptedSchema>;
 type FactOf<Type extends Fact['type']> = Extract<Fact, { type: Type }>;
 type Change<Type extends Fact['type']> = Partial<Omit<FactOf<Type>, 'data'>> & {
   data?: Partial<FactOf<Type>['data']>;
@@ -83,6 +87,7 @@ export function makeWorld(change: Partial<Lists> = {}) {
       'gg.vyoh.container': {},
       'gg.vyoh.deploy': {},
       'gg.vyoh.restore': { dumpedAt: now.toISOString() },
+      'gg.vyoh.way-out': {},
     };
     return {
       specversion: '1.0',
@@ -118,7 +123,7 @@ export function makeWorld(change: Partial<Lists> = {}) {
     async send(sent: { source: string }) {
       const response = await post(sent, keys.get(sent.source));
       if (response.statusCode !== 200) throw new Error(response.body);
-      return response.json<{ duplicate: boolean; lastRoundAt: string | null }>();
+      return response.json<Accepted>();
     },
     close: () => Promise.all([app.close(), db.$client.end()]),
   };

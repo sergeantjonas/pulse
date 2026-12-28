@@ -5,6 +5,7 @@ import { awaited, databases, facts, gaps, messages, problems, self, signals } fr
 import { addGap } from './gaps.ts';
 import { type Lists, ruleFor, senderOf } from './lists.ts';
 import { followMessages } from './messages/follow.ts';
+import { noteWaiting } from './messages/waiting.ts';
 import type { Board, Problem } from './rules/board.ts';
 import { endedGaps } from './rules/gaps.ts';
 import { judge, type Verdict } from './rules/judge.ts';
@@ -43,6 +44,7 @@ export async function doRound(db: Db, lists: Lists, now: Date): Promise<void> {
     await keepStates(tx, verdict);
     await keepProblems(tx, world.open, verdict.board, now);
     await followMessages(tx, world);
+    await noteWaiting(tx, lists, now);
     await tx
       .update(self)
       .set({ lastRoundAt: now, cutOffSince: verdict.network.cutOffSince })

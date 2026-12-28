@@ -569,6 +569,84 @@
                       "subject",
                       "data"
                     ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "specversion": {
+                        "type": "string",
+                        "enum": [
+                          "1.0"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "description": "With the source it is unique, so sending it again is no harm."
+                      },
+                      "source": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "description": "The sender, as the list of pulse calls it."
+                      },
+                      "time": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "When it happened, by the clock of the sender."
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "gg.vyoh.way-out"
+                        ]
+                      },
+                      "subject": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "description": "What tells the owner when pulse cannot: \"Discord\" or \"healthchecks.io\"."
+                      },
+                      "data": {
+                        "type": "object",
+                        "properties": {
+                          "outcome": {
+                            "type": "string",
+                            "enum": [
+                              "ok",
+                              "failed",
+                              "skipped"
+                            ],
+                            "description": "\"skipped\" when the sender decided not to act."
+                          },
+                          "nextBefore": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "The time before which the next fact of this kind has to come."
+                          },
+                          "text": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 500,
+                            "description": "Why it failed or was skipped. Needed for both, and shown as plain text. Cut a longer one, and not in the middle of an emoji: half a character is refused."
+                          }
+                        },
+                        "required": [
+                          "outcome"
+                        ],
+                        "additionalProperties": {}
+                      }
+                    },
+                    "required": [
+                      "specversion",
+                      "id",
+                      "source",
+                      "time",
+                      "type",
+                      "subject",
+                      "data"
+                    ]
                   }
                 ]
               }
@@ -606,11 +684,44 @@
                         }
                       ],
                       "description": "When pulse last worked out what is wrong. An old time means it stopped."
+                    },
+                    "waiting": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "since": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "count": {
+                              "type": "integer"
+                            },
+                            "titles": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              },
+                              "description": "The first ten, with the backslashes that Discord needs."
+                            }
+                          },
+                          "required": [
+                            "since",
+                            "count",
+                            "titles"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The messages that Discord did not take yet. null when there is none, and for a sender that does not watch pulse."
                     }
                   },
                   "required": [
                     "duplicate",
-                    "lastRoundAt"
+                    "lastRoundAt",
+                    "waiting"
                   ]
                 }
               }

@@ -9,9 +9,10 @@ import { LISTS, type Lists } from './lists.ts';
 import { type Discord, openChannel } from './messages/discord.ts';
 import { makeTeller, TIME_BETWEEN_TELLS } from './messages/tell.ts';
 import { metrics } from './metrics.ts';
+import { makePinger } from './outside-check.ts';
 import { repeat } from './repeat.ts';
 import { doRound } from './round.ts';
-import { TIME_BETWEEN_ROUNDS } from './rules/limits.ts';
+import { TIME_BETWEEN_PINGS, TIME_BETWEEN_ROUNDS } from './rules/limits.ts';
 import { state } from './state.ts';
 
 // zod/mini has no texts of its own: without these, a refused request only
@@ -27,6 +28,8 @@ type PulseOptions = AppOptions & {
   hasRounds?: boolean;
   /** Without it, pulse tells nobody what it finds. */
   discord?: Discord;
+  /** The address of the check at healthchecks.io that mails when pulse cannot tell anything. */
+  outsideCheck?: string;
 };
 
 export function buildApp({
@@ -34,6 +37,7 @@ export function buildApp({
   now = () => new Date(),
   hasRounds = false,
   discord,
+  outsideCheck,
   ...options
 }: PulseOptions = {}): Server {
   const app = createServer({
@@ -58,6 +62,11 @@ export function buildApp({
       do: (stop: AbortSignal) => tell(now(), stop),
       pause: TIME_BETWEEN_TELLS,
     };
+    app.register(repeat({ ...work, needsSecrets: true }));
+  }
+  if (outsideCheck) {
+    const ping = makePinger(db, lists, outsideCheck, app.log);
+    const work = { name: 'a ping', do: () => ping(now()), pause: TIME_BETWEEN_PINGS };
     app.register(repeat({ ...work, needsSecrets: true }));
   }
   return app;

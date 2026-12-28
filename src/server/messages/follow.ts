@@ -5,6 +5,7 @@ import { messages, problems, self } from '../db/schema.ts';
 import { COMES_BACK_WITHIN, TOLD_AGAIN_AFTER } from '../rules/limits.ts';
 import { after } from '../rules/time.ts';
 import type { World } from '../rules/world.ts';
+import type { Hours } from './table.ts';
 import { dayOf, isWithin } from './times.ts';
 import { rowOf, wordsOf, wordsOfEnd, wordsOfReminder } from './words.ts';
 
@@ -65,10 +66,20 @@ async function followOpen(
       .set({ ...set, isOver: false, replaceAt })
       .where(eq(messages.id, old.id));
   } else {
-    await tx.insert(messages).values({ ...set, createdAt: now });
+    const { hours } = rowOf(lists.messages, words.row);
+    await tx.insert(messages).values({ ...set, ...madeAt(now, hours) });
   }
   return words.title;
 }
+
+/**
+ * It waits for Discord from now on. Marked afterwards, as others are, messages of one round
+ * would leave in any order: they have the same time.
+ */
+const madeAt = (now: Date, hours: Hours | undefined) => ({
+  createdAt: now,
+  waitsSince: isWithin(hours, now) ? now : null,
+});
 
 /** The message of the same problem, when that was over only a short time ago. */
 async function findOld(tx: Transaction, { key, openedAt }: Problem) {
@@ -128,6 +139,8 @@ async function remind(
     return;
   }
   const words = wordsOfReminder(told, silent, lists.messages, now);
-  if (!waiting) await tx.insert(messages).values({ row: 'reminder', createdAt: now, ...words });
-  else if (waiting.text !== words.text) await tx.update(messages).set(words).where(waits);
+  if (!waiting) {
+    const { hours } = reminder;
+    await tx.insert(messages).values({ row: 'reminder', ...words, ...madeAt(now, hours) });
+  } else if (waiting.text !== words.text) await tx.update(messages).set(words).where(waits);
 }

@@ -1,8 +1,15 @@
 import { backupsOf } from '../read-data.ts';
 import type { Board, Kind } from './board.ts';
-import { isLive } from './fact.ts';
+import { isLive, WAY_OUT } from './fact.ts';
 import { isLong, isOwn, nameOf } from './gaps.ts';
-import { A_DAY_AND_A_BIT, CATCH_UP, DOUBTFUL_AFTER, LONGEST_WAIT, SETTLE } from './limits.ts';
+import {
+  A_DAY_AND_A_BIT,
+  CATCH_UP,
+  DOUBTFUL_AFTER,
+  LONGEST_WAIT,
+  SETTLE,
+  TIME_BETWEEN_PINGS,
+} from './limits.ts';
 import { justAnswered, type Network } from './network.ts';
 import { findSiteProblems } from './site-problems.ts';
 import type { States } from './states.ts';
@@ -66,6 +73,7 @@ export function findProblems(
   };
 
   findSignalProblems(context);
+  joinWaysOut(context);
   findServerProblems(context);
   findSiteProblems(context);
   findDatabaseProblems(context);
@@ -110,6 +118,33 @@ function findSignalProblems({ watched, states, board, network, mayFallSilent, wo
     board.known.add(key);
     const first = watched.find(({ name }) => name.source === source && name.type === type);
     if (first?.signal && board.problems.has(first.key)) board.partOf.set(key, first.key);
+  }
+}
+
+/** Pulse and a deployer use the same check outside. When both cannot, that is one problem. */
+function joinWaysOut({ world, watched, states, board, isOpen }: Context) {
+  const ways = watched.filter(({ name }) => name.type === WAY_OUT);
+  for (const subject of new Set(ways.map(({ name }) => name.subject))) {
+    const its = ways.filter(({ name }) => name.subject === subject);
+    // One of which nothing new is known stays open, and is still the same problem.
+    const wrong = its.filter(
+      ({ key }) => board.problems.has(key) || (board.stay.has(key) && isOpen(key)),
+    );
+    // The one that was told already.
+    const main = wrong.find(({ key }) => isOpen(key)) ?? wrong[0];
+    if (!main) continue;
+    for (const { key } of wrong) {
+      if (key === main.key) continue;
+      board.problems.delete(key);
+      board.partOf.set(key, main.key);
+    }
+    // When it just works again for the other one, this one hears that with its next ping.
+    const mayFollow = its.some((one) => {
+      const { state, since } = states.of(one);
+      return state === 'fine' && between(since, world.now) <= 2 * TIME_BETWEEN_PINGS;
+    });
+    const problem = board.problems.get(main.key);
+    if (problem && mayFollow) problem.opens = false;
   }
 }
 

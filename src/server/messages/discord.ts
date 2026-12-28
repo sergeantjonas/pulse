@@ -16,6 +16,8 @@ export type Channel = {
   /** Mentions nobody. */
   change: (id: string, text: string) => Promise<Answer>;
   remove: (id: string) => Promise<Answer>;
+  /** Asks whether the address works, and sends nothing. */
+  look: () => Promise<Answer>;
 };
 
 export type Discord = {
@@ -105,6 +107,7 @@ export function openChannel({ address, owner }: Discord, patience = PATIENCE): C
     },
     change: (id, text) => ask('PATCH', `/messages/${id}`, bodyOf(text, [])),
     remove: (id) => ask('DELETE', `/messages/${id}`),
+    look: () => ask('GET', ''),
   };
 }
 

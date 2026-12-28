@@ -66,6 +66,9 @@ const fact = <Type extends string, Data extends z.core.$ZodLooseShape>(
     ),
   });
 
+export const OUTSIDE_CHECK = 'healthchecks.io';
+const WAYS_OUT = ['Discord', OUTSIDE_CHECK];
+
 /** What `POST /api/facts` takes: one of these, each with the fields that pulse reads. */
 export const factSchema = z.discriminatedUnion(
   'type',
@@ -116,6 +119,12 @@ export const factSchema = z.discriminatedUnion(
         .array(z.looseObject({ name: text(100) }))
         .check(z.describe('Every database that this round looked at.')),
     }),
+    fact(
+      'gg.vyoh.way-out',
+      'What tells the owner when pulse cannot: "Discord" or "healthchecks.io".',
+      {},
+      (subject) => WAYS_OUT.includes(subject),
+    ),
   ],
   { error: 'is not a type of fact that pulse knows' },
 );
@@ -129,4 +138,19 @@ export const acceptedSchema = z.object({
   lastRoundAt: z
     .nullable(z.iso.datetime())
     .check(z.describe('When pulse last worked out what is wrong. An old time means it stopped.')),
+  waiting: z
+    .nullable(
+      z.object({
+        since: z.iso.datetime(),
+        count: z.int(),
+        titles: z
+          .array(z.string())
+          .check(z.describe('The first ten, with the backslashes that Discord needs.')),
+      }),
+    )
+    .check(
+      z.describe(
+        'The messages that Discord did not take yet. null when there is none, and for a sender that does not watch pulse.',
+      ),
+    ),
 });
