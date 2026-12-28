@@ -66,6 +66,17 @@ test('a double is no harm, and changes nothing', async () => {
   expect(await db.select().from(signals)).toMatchObject([{ outcome: 'ok' }]);
 });
 
+test('a double is as new as the last time that it was sent', async () => {
+  const sent = deploy();
+  await send(sent);
+  wait(HOUR);
+  await send(sent);
+
+  // Otherwise the fact would go after half a year, and a later double would be a new one.
+  expect(await db.select().from(facts)).toMatchObject([{ receivedAt: world.now() }]);
+  expect(await db.select().from(signals)).toMatchObject([{ receivedAt: world.now() }]);
+});
+
 test('the same id of another sender is another fact', async () => {
   await send(backups({ id: 'one' }));
   await send(fact('backups.vyoh-argus', 'gg.vyoh.backups', 'vyoh-argus', { id: 'one' }));

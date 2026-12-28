@@ -59,7 +59,9 @@ const signal = z.object({
       z.object({
         id: z.string(),
         time: moment(),
-        receivedAt: moment(),
+        receivedAt: moment().check(
+          z.describe('When pulse heard it last. Its sender can send it again.'),
+        ),
         outcome: z.enum(['ok', 'failed', 'skipped']),
         nextBefore: z.nullable(moment()),
         text: z.nullable(z.string()),

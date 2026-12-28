@@ -135,6 +135,26 @@
                                   "type": "string",
                                   "minLength": 1,
                                   "maxLength": 200
+                                },
+                                "memory": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "description": "In bytes. Left out for one that does not run."
+                                },
+                                "memoryLimit": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "description": "In bytes. Left out when it has none."
+                                },
+                                "cpuSeconds": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "description": "Since it started. Left out for one that does not run."
+                                },
+                                "restarts": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "description": "As Docker counts them."
                                 }
                               },
                               "required": [
@@ -143,6 +163,46 @@
                               "additionalProperties": {}
                             },
                             "description": "Every container on this server, also one that does not run."
+                          },
+                          "disk": {
+                            "type": "object",
+                            "properties": {
+                              "free": {
+                                "type": "number",
+                                "minimum": 0,
+                                "description": "In bytes."
+                              },
+                              "total": {
+                                "type": "number",
+                                "minimum": 0,
+                                "description": "In bytes."
+                              }
+                            },
+                            "required": [
+                              "free",
+                              "total"
+                            ],
+                            "additionalProperties": {}
+                          },
+                          "memory": {
+                            "type": "object",
+                            "properties": {
+                              "available": {
+                                "type": "number",
+                                "minimum": 0,
+                                "description": "In bytes."
+                              },
+                              "total": {
+                                "type": "number",
+                                "minimum": 0,
+                                "description": "In bytes."
+                              }
+                            },
+                            "required": [
+                              "available",
+                              "total"
+                            ],
+                            "additionalProperties": {}
                           },
                           "databases": {
                             "type": "array",
@@ -875,7 +935,8 @@
                                   },
                                   "receivedAt": {
                                     "type": "string",
-                                    "format": "date-time"
+                                    "format": "date-time",
+                                    "description": "When pulse heard it last. Its sender can send it again."
                                   },
                                   "outcome": {
                                     "type": "string",
