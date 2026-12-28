@@ -2,13 +2,21 @@ import * as z from 'zod/mini';
 
 const MOST_TEXT = 500;
 
-/** Postgres takes no NUL in a text. Without this, one would look like a fault of pulse. */
+/**
+ * Whether Postgres can keep a text. It takes no NUL and no half of an emoji, which a
+ * sender makes when it cuts one off. Unchecked, that looks like a fault of pulse, and
+ * the sender would try again without end.
+ */
+export const canBeKept = (value: string): boolean => !value.includes('\0') && value.isWellFormed();
+
 const text = (most: number) =>
-  z.string().check(
-    z.minLength(1),
-    z.maxLength(most),
-    z.refine((value) => !value.includes('\0'), 'may not contain NUL'),
-  );
+  z
+    .string()
+    .check(
+      z.minLength(1),
+      z.maxLength(most),
+      z.refine(canBeKept, 'may not contain NUL or half a character'),
+    );
 const moment = () => z.iso.datetime({ offset: true });
 
 /** What pulse decides on. Everything beside it is kept for the console. */
@@ -21,7 +29,9 @@ const said = {
   ),
   text: z.optional(
     text(MOST_TEXT).check(
-      z.describe('Why it failed or was skipped. Needed for both, and shown as plain text.'),
+      z.describe(
+        'Why it failed or was skipped. Needed for both, and shown as plain text. Cut a longer one, and not in the middle of an emoji: half a character is refused.',
+      ),
     ),
   ),
 };
@@ -38,11 +48,15 @@ const fact = <Type extends string, Data extends z.core.$ZodLooseShape>(
   type: Type,
   subject: string,
   data: Data,
+  hasGoodSubject = (_subject: string) => true,
 ) =>
   z.object({
     ...envelope,
     type: z.literal(type),
-    subject: text(200).check(z.describe(subject)),
+    subject: text(200).check(
+      z.describe(subject),
+      z.refine(hasGoodSubject, `is not of the form: ${subject}`),
+    ),
     data: z.looseObject({ ...said, ...data }).check(
       z.refine(({ outcome, text }) => outcome === 'ok' || text !== undefined, {
         path: ['text'],
@@ -74,7 +88,12 @@ export const factSchema = z.discriminatedUnion(
         .array(text(100))
         .check(z.describe('Every database on this server, also of a project that left the list.')),
     }),
-    fact('gg.vyoh.container', 'The project and the container, such as "vyoh-gg/api".', {}),
+    fact(
+      'gg.vyoh.container',
+      'The project and the container, such as "vyoh-gg/api".',
+      {},
+      (subject) => /^[^/]+\/[^/]+$/.test(subject),
+    ),
     fact('gg.vyoh.deploy', 'The project.', {}),
     fact('gg.vyoh.restore', 'The project whose database was restored.', {
       dumpedAt: moment().check(z.describe('When the dump was made that is the database now.')),
@@ -88,7 +107,8 @@ export const factSchema = z.discriminatedUnion(
   { error: 'is not a type of fact that pulse knows' },
 );
 
-export type FactType = z.infer<typeof factSchema>['type'];
+export type Fact = z.infer<typeof factSchema>;
+export type FactType = Fact['type'];
 
 /** What `POST /api/facts` answers. The sender can then forget the fact. */
 export const acceptedSchema = z.object({

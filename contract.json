@@ -6,6 +6,559 @@
     "version": "1"
   },
   "paths": {
+    "/api/facts": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "specversion": {
+                        "type": "string",
+                        "enum": [
+                          "1.0"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "description": "With the source it is unique, so sending it again is no harm."
+                      },
+                      "source": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "description": "The sender, as the list of pulse calls it."
+                      },
+                      "time": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "When it happened, by the clock of the sender."
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "gg.vyoh.server"
+                        ]
+                      },
+                      "subject": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "description": "The server."
+                      },
+                      "data": {
+                        "type": "object",
+                        "properties": {
+                          "outcome": {
+                            "type": "string",
+                            "enum": [
+                              "ok",
+                              "failed",
+                              "skipped"
+                            ],
+                            "description": "\"skipped\" when the sender decided not to act."
+                          },
+                          "nextBefore": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "The time before which the next fact of this kind has to come."
+                          },
+                          "text": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 500,
+                            "description": "Why it failed or was skipped. Needed for both, and shown as plain text. Cut a longer one, and not in the middle of an emoji: half a character is refused."
+                          },
+                          "projects": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 100
+                                },
+                                "address": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "live": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "deployNumber": {
+                                          "type": "integer"
+                                        },
+                                        "commit": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 100
+                                        }
+                                      },
+                                      "required": [
+                                        "deployNumber",
+                                        "commit"
+                                      ],
+                                      "additionalProperties": {}
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "null until a version of it went live."
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "address",
+                                "live"
+                              ],
+                              "additionalProperties": {}
+                            },
+                            "description": "Every project on the list of this server."
+                          },
+                          "containers": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                }
+                              },
+                              "required": [
+                                "name"
+                              ],
+                              "additionalProperties": {}
+                            },
+                            "description": "Every container on this server, also one that does not run."
+                          },
+                          "databases": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                            },
+                            "description": "Every database on this server, also of a project that left the list."
+                          }
+                        },
+                        "required": [
+                          "outcome",
+                          "projects",
+                          "containers",
+                          "databases"
+                        ],
+                        "additionalProperties": {}
+                      }
+                    },
+                    "required": [
+                      "specversion",
+                      "id",
+                      "source",
+                      "time",
+                      "type",
+                      "subject",
+                      "data"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "specversion": {
+                        "type": "string",
+                        "enum": [
+                          "1.0"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "description": "With the source it is unique, so sending it again is no harm."
+                      },
+                      "source": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "description": "The sender, as the list of pulse calls it."
+                      },
+                      "time": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "When it happened, by the clock of the sender."
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "gg.vyoh.container"
+                        ]
+                      },
+                      "subject": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "description": "The project and the container, such as \"vyoh-gg/api\"."
+                      },
+                      "data": {
+                        "type": "object",
+                        "properties": {
+                          "outcome": {
+                            "type": "string",
+                            "enum": [
+                              "ok",
+                              "failed",
+                              "skipped"
+                            ],
+                            "description": "\"skipped\" when the sender decided not to act."
+                          },
+                          "nextBefore": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "The time before which the next fact of this kind has to come."
+                          },
+                          "text": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 500,
+                            "description": "Why it failed or was skipped. Needed for both, and shown as plain text. Cut a longer one, and not in the middle of an emoji: half a character is refused."
+                          }
+                        },
+                        "required": [
+                          "outcome"
+                        ],
+                        "additionalProperties": {}
+                      }
+                    },
+                    "required": [
+                      "specversion",
+                      "id",
+                      "source",
+                      "time",
+                      "type",
+                      "subject",
+                      "data"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "specversion": {
+                        "type": "string",
+                        "enum": [
+                          "1.0"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "description": "With the source it is unique, so sending it again is no harm."
+                      },
+                      "source": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "description": "The sender, as the list of pulse calls it."
+                      },
+                      "time": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "When it happened, by the clock of the sender."
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "gg.vyoh.deploy"
+                        ]
+                      },
+                      "subject": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "description": "The project."
+                      },
+                      "data": {
+                        "type": "object",
+                        "properties": {
+                          "outcome": {
+                            "type": "string",
+                            "enum": [
+                              "ok",
+                              "failed",
+                              "skipped"
+                            ],
+                            "description": "\"skipped\" when the sender decided not to act."
+                          },
+                          "nextBefore": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "The time before which the next fact of this kind has to come."
+                          },
+                          "text": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 500,
+                            "description": "Why it failed or was skipped. Needed for both, and shown as plain text. Cut a longer one, and not in the middle of an emoji: half a character is refused."
+                          }
+                        },
+                        "required": [
+                          "outcome"
+                        ],
+                        "additionalProperties": {}
+                      }
+                    },
+                    "required": [
+                      "specversion",
+                      "id",
+                      "source",
+                      "time",
+                      "type",
+                      "subject",
+                      "data"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "specversion": {
+                        "type": "string",
+                        "enum": [
+                          "1.0"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "description": "With the source it is unique, so sending it again is no harm."
+                      },
+                      "source": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "description": "The sender, as the list of pulse calls it."
+                      },
+                      "time": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "When it happened, by the clock of the sender."
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "gg.vyoh.restore"
+                        ]
+                      },
+                      "subject": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "description": "The project whose database was restored."
+                      },
+                      "data": {
+                        "type": "object",
+                        "properties": {
+                          "outcome": {
+                            "type": "string",
+                            "enum": [
+                              "ok",
+                              "failed",
+                              "skipped"
+                            ],
+                            "description": "\"skipped\" when the sender decided not to act."
+                          },
+                          "nextBefore": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "The time before which the next fact of this kind has to come."
+                          },
+                          "text": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 500,
+                            "description": "Why it failed or was skipped. Needed for both, and shown as plain text. Cut a longer one, and not in the middle of an emoji: half a character is refused."
+                          },
+                          "dumpedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "When the dump was made that is the database now."
+                          }
+                        },
+                        "required": [
+                          "outcome",
+                          "dumpedAt"
+                        ],
+                        "additionalProperties": {}
+                      }
+                    },
+                    "required": [
+                      "specversion",
+                      "id",
+                      "source",
+                      "time",
+                      "type",
+                      "subject",
+                      "data"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "specversion": {
+                        "type": "string",
+                        "enum": [
+                          "1.0"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "description": "With the source it is unique, so sending it again is no harm."
+                      },
+                      "source": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "description": "The sender, as the list of pulse calls it."
+                      },
+                      "time": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "When it happened, by the clock of the sender."
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "gg.vyoh.backups"
+                        ]
+                      },
+                      "subject": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "description": "The server."
+                      },
+                      "data": {
+                        "type": "object",
+                        "properties": {
+                          "outcome": {
+                            "type": "string",
+                            "enum": [
+                              "ok",
+                              "failed",
+                              "skipped"
+                            ],
+                            "description": "\"skipped\" when the sender decided not to act."
+                          },
+                          "nextBefore": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "The time before which the next fact of this kind has to come."
+                          },
+                          "text": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 500,
+                            "description": "Why it failed or was skipped. Needed for both, and shown as plain text. Cut a longer one, and not in the middle of an emoji: half a character is refused."
+                          },
+                          "databases": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 100
+                                }
+                              },
+                              "required": [
+                                "name"
+                              ],
+                              "additionalProperties": {}
+                            },
+                            "description": "Every database that this round looked at."
+                          }
+                        },
+                        "required": [
+                          "outcome",
+                          "databases"
+                        ],
+                        "additionalProperties": {}
+                      }
+                    },
+                    "required": [
+                      "specversion",
+                      "id",
+                      "source",
+                      "time",
+                      "type",
+                      "subject",
+                      "data"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "x-users": [
+          "the deployers",
+          "the programs on the servers",
+          "the update bot",
+          "projects"
+        ],
+        "x-expect": "At the times that each sender says itself, with nextBefore.",
+        "x-when-down": "The sender keeps the fact and sends it again, until it gets this answer. A fact that is refused with a 4xx stays wrong: that is a fault in the sender or in the list of pulse.",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "duplicate": {
+                      "type": "boolean",
+                      "description": "true when pulse had this fact already."
+                    },
+                    "lastRoundAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "When pulse last worked out what is wrong. An old time means it stopped."
+                    }
+                  },
+                  "required": [
+                    "duplicate",
+                    "lastRoundAt"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "x-users": [
