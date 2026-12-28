@@ -121,6 +121,12 @@ test.each([
     'deployer.vyoh',
     400,
   ],
+  [
+    'about copies in a place that nobody knows',
+    { ...backups(), type: 'gg.vyoh.drill', subject: 'elsewhere' },
+    'backups.vyoh',
+    400,
+  ],
   ['of a type that nobody knows', { ...deploy(), type: 'gg.vyoh.nothing' }, 'deployer.vyoh', 400],
   [
     'with a NUL deep inside',

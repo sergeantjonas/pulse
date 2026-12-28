@@ -5,7 +5,7 @@ import type { acceptedSchema, Fact } from '../src/contract/fact.ts';
 import { buildApp } from '../src/server/app.ts';
 import type { Lists, Sender } from '../src/server/lists.ts';
 import { MESSAGES } from '../src/server/messages/table.ts';
-import { HOUR, MINUTE } from '../src/server/rules/time.ts';
+import { DAY, HOUR, MINUTE } from '../src/server/rules/time.ts';
 
 /** Two servers that report, each with its nightly backups. */
 export const SENDERS: Omit<Sender, 'keyHash'>[] = ['vyoh', 'vyoh-argus'].flatMap((server) => [
@@ -23,6 +23,11 @@ export const SENDERS: Omit<Sender, 'keyHash'>[] = ['vyoh', 'vyoh-argus'].flatMap
   },
   { source: `backups.${server}`, server, types: { 'gg.vyoh.backups': { nextBefore: true } } },
 ]);
+/** On no server. Only for a test about it, or it would be late in all the others. */
+const DRILL: Omit<Sender, 'keyHash'> = {
+  source: 'drill',
+  types: { 'gg.vyoh.drill': { nextBefore: true } },
+};
 
 type Accepted = z.infer<typeof acceptedSchema>;
 type FactOf<Type extends Fact['type']> = Extract<Fact, { type: Type }>;
@@ -33,7 +38,7 @@ type Change<Type extends Fact['type']> = Partial<Omit<FactOf<Type>, 'data'>> & {
 /** Pulse with a database, senders and a clock of its own. */
 export function makeWorld(change: Partial<Lists> = {}) {
   const keys = new Map(
-    [...SENDERS.map(({ source }) => source), 'console', 'prometheus'].map((name) => [
+    [...[...SENDERS, DRILL].map(({ source }) => source), 'console', 'prometheus'].map((name) => [
       name,
       randomBytes(32).toString('base64url'),
     ]),
@@ -84,6 +89,7 @@ export function makeWorld(change: Partial<Lists> = {}) {
         databases: [],
       },
       'gg.vyoh.backups': { nextBefore: inFuture(27 * HOUR), databases: [] },
+      'gg.vyoh.drill': { nextBefore: inFuture(95 * DAY) },
       'gg.vyoh.container': {},
       'gg.vyoh.deploy': {},
       'gg.vyoh.restore': { dumpedAt: now.toISOString() },
@@ -106,6 +112,7 @@ export function makeWorld(change: Partial<Lists> = {}) {
   return {
     app,
     lists,
+    addDrill: () => lists.senders.push({ ...DRILL, keyHash: keyHash(DRILL.source) }),
     db,
     keys,
     fact,

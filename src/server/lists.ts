@@ -66,6 +66,13 @@ const watching = (sender: Sender): Sender => ({
   watchesPulse: true,
 });
 
+const backupsOf = (server: string, keyHash: string): Sender => ({
+  source: `backups.${server}`,
+  server,
+  keyHash,
+  types: { 'gg.vyoh.backups': { nextBefore: true } },
+});
+
 /** Each program that starts to report adds itself here. Before that, pulse would call it late. */
 export const LISTS: Lists = {
   senders: [
@@ -73,6 +80,14 @@ export const LISTS: Lists = {
       deployerOf('vyoh', '7f12fff114708bbb334c80f770d24ff3223efcfc18df01a4009f9f342b17f56c'),
     ),
     deployerOf('vyoh-argus', 'adbc191d7bef61855ee311de1d8d78ab44d097355a99814e5dd074d8389edf8d'),
+    backupsOf('vyoh', '34a2ee99708bad588497cacf236992f36e93a530fcb88990b31eb2024f0e84ad'),
+    backupsOf('vyoh-argus', 'b481e71a84bf7434bf2088cd87e889ab01b30827b598585777cbe1a05bec09d0'),
+    // `platform backup drill`, on the laptop of the owner.
+    {
+      source: 'drill',
+      keyHash: 'fb5364abf2ab50d953cb2c1b85121f9b646346e431fe763cd41c59cea57fbc64',
+      types: { 'gg.vyoh.drill': { nextBefore: true } },
+    },
   ],
   readers: [
     {

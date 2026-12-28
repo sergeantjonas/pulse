@@ -41,6 +41,7 @@ export type Table = Record<GoodRow | ProblemRow, Row> & {
 
 const DEPLOYER = 'First: `docker logs --tail 50 platform_deployer-deployer-1` on {server}';
 const BACKUPS = 'First: `docker logs --tail 50 platform_deployer-backups-1` on {server}';
+const DRILL = 'First: `pnpm platform backup drill` on the laptop, in any project';
 const CONTAINERS = 'First: `docker ps --all` on {server}';
 // Never without a word before it: a sender could write "First: ..." there.
 const REASON = 'Reason: {reason}';
@@ -97,6 +98,17 @@ export const MESSAGES: Table = {
     send: 'mention',
     title: 'Nightly backups of {name} are late',
     text: `${LATE}\n${BACKUPS}`,
+  },
+  'gg.vyoh.drill good': { send: 'no', title: 'The copies at {name} can be used' },
+  'gg.vyoh.drill failed': {
+    send: 'mention',
+    title: 'The copies at {name} cannot all be used',
+    text: `${REASON}\n[Last good one: {lastGood}.]\n${DRILL}`,
+  },
+  'gg.vyoh.drill late': {
+    send: 'mention',
+    title: 'The copies at {name} have to be tested again',
+    text: `${LATE}\n${DRILL}`,
   },
   'gg.vyoh.way-out good': { send: 'no', title: '{sender} can use {name} again' },
   'gg.vyoh.way-out failed': {
