@@ -2,8 +2,8 @@ import { and, desc, eq, gte, isNotNull, isNull } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { Transaction } from '../db/open.ts';
 import { messages, problems, self } from '../db/schema.ts';
-import { COMES_BACK_WITHIN, TOLD_AGAIN_AFTER } from '../rules/limits.ts';
-import { after } from '../rules/time.ts';
+import { COMES_BACK_WITHIN, TOLD_AGAIN_AFTER, WAITS_TOO_LONG } from '../rules/limits.ts';
+import { after, between } from '../rules/time.ts';
 import type { World } from '../rules/world.ts';
 import type { Hours } from './table.ts';
 import { dayOf, isWithin } from './times.ts';
@@ -31,12 +31,16 @@ export async function followMessages(tx: Transaction, input: Input): Promise<voi
     const title = await followOpen(tx, problem, message, input);
     if (title === null) silent += 1;
     // Its own message still has to come, such as one that waited for the same hour. The
-    // reminder would tell the owner twice.
-    else if (message?.discordId) told.push({ title, since: problem.since });
+    // reminder would tell the owner twice. One that Discord does not take may never come.
+    else if (message?.discordId || isStuck(message, input.now))
+      told.push({ title, since: problem.since });
   }
   await followEnds(tx, input);
   await remind(tx, told, silent, input);
 }
+
+const isStuck = (message: Message | null, now: Date) =>
+  !!message?.waitsSince && between(message.waitsSince, now) > WAITS_TOO_LONG;
 
 /** Gives the title of its message, or null when there is none. */
 async function followOpen(
