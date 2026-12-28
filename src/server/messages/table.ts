@@ -39,9 +39,18 @@ export type Table = Record<GoodRow | ProblemRow, Row> & {
   part: Ending;
 };
 
+/** For what can wait until the owner is awake. */
+const BY_DAY: Hours = { from: 9, until: 21 };
+
 const DEPLOYER = 'First: `docker logs --tail 50 platform_deployer-deployer-1` on {server}';
 const BACKUPS = 'First: `docker logs --tail 50 platform_deployer-backups-1` on {server}';
 const DRILL = 'First: `pnpm platform backup drill` on the laptop, in any project';
+const COPIES = 'First: `sudo journalctl --unit tend-backups --lines 20` on {server}';
+const SYSTEM_UPDATES =
+  'First: `sudo journalctl --unit apt-daily --unit apt-daily-upgrade --lines 40` on {server}';
+const CHECK_UPDATES = 'First: `sudo journalctl --unit check-updates --lines 20` on {server}';
+const UPDATE_BOT =
+  'First: `gh run list --workflow updates.yml --repo sergeantjonas/platform` on the laptop';
 const CONTAINERS = 'First: `docker ps --all` on {server}';
 // Never without a word before it: a sender could write "First: ..." there.
 const REASON = 'Reason: {reason}';
@@ -109,6 +118,54 @@ export const MESSAGES: Table = {
     send: 'mention',
     title: 'The copies at {name} have to be tested again',
     text: `${LATE}\n${DRILL}`,
+  },
+  'gg.vyoh.copies good': { send: 'no', title: 'The copies of backups on {name} are all there' },
+  'gg.vyoh.copies failed': {
+    send: 'mention',
+    title: 'Something is wrong with the copies of backups on {name}',
+    text: `${REASON}\n[Last good one: {lastGood}.]\n${COPIES}`,
+  },
+  'gg.vyoh.copies late': {
+    send: 'mention',
+    title: 'Nobody looked at the copies of backups on {name}',
+    text: `${LATE}\n${COPIES}`,
+  },
+  'gg.vyoh.system-updates good': { send: 'no', title: '{name} gets its system updates' },
+  'gg.vyoh.system-updates failed': {
+    send: 'mention',
+    title: '{name} does not get its system updates',
+    text: `${REASON}\n${SYSTEM_UPDATES}`,
+  },
+  'gg.vyoh.system-updates late': {
+    send: 'mention',
+    title: 'Nobody looked at the system updates of {name}',
+    text: `${LATE}\n${CHECK_UPDATES}`,
+  },
+  'gg.vyoh.restart good': { send: 'no', title: '{name} needs no restart' },
+  'gg.vyoh.restart failed': {
+    send: 'mention',
+    hours: BY_DAY,
+    title: '{name} has to be restarted',
+    text: `${REASON}\nFirst: \`sudo reboot\` on {name}, at a moment when it may be away for a minute`,
+  },
+  'gg.vyoh.restart late': {
+    send: 'mention',
+    hours: BY_DAY,
+    title: 'Nobody looked whether {name} has to be restarted',
+    text: `${LATE}\n${CHECK_UPDATES}`,
+  },
+  'gg.vyoh.update-bot good': { send: 'no', title: 'The update bot did its work' },
+  'gg.vyoh.update-bot failed': {
+    send: 'mention',
+    hours: BY_DAY,
+    title: 'The update bot failed',
+    text: `${REASON}\n[Last good one: {lastGood}.]\n${UPDATE_BOT}`,
+  },
+  'gg.vyoh.update-bot late': {
+    send: 'mention',
+    hours: BY_DAY,
+    title: 'The update bot did not run',
+    text: `${LATE}\n${UPDATE_BOT}`,
   },
   'gg.vyoh.way-out good': { send: 'no', title: '{sender} can use {name} again' },
   'gg.vyoh.way-out failed': {
@@ -214,7 +271,7 @@ export const MESSAGES: Table = {
   },
   reminder: {
     send: 'mention',
-    hours: { from: 9, until: 21 },
+    hours: BY_DAY,
     title: 'Still open',
     text: '[{list}]\n[Without a message: {silent}.]',
     item: '- {title}, since {since}',

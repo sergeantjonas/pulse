@@ -80,6 +80,14 @@ curl https://pulse.vyoh.gg/api/facts -H "authorization: Bearer $KEY" --json '{
 **The drill** of the owner's laptop is a sender too, on no server. It sends `gg.vyoh.drill`
 once every 3 months, so its `nextBefore` is 95 days away.
 
+**The scripts** on each server share one key, as `scripts.<server>`, because one program sends
+what they found. They are in `servers/` of the infra repo: the system updates and a restart that
+waits, and on argus also the copies of backups. The two about updates come from one look, so only the
+first says when it comes again.
+
+**The update bot** runs on GitHub, so it is on no server. After each run it sends
+`gg.vyoh.update-bot`, which says when the next planned one has to be heard.
+
 **A new sender** is a pull request here, in [`src/server/lists.ts`](src/server/lists.ts).
 Make its key, keep that at the sender, and put only the hash in the list:
 

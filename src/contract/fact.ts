@@ -68,6 +68,7 @@ const fact = <Type extends string, Data extends z.core.$ZodLooseShape>(
 
 export const OUTSIDE_CHECK = 'healthchecks.io';
 const COPIES = 'Backblaze';
+const UPDATE_BOT = 'vyoh-updates';
 const WAYS_OUT = ['Discord', OUTSIDE_CHECK];
 
 /** What `POST /api/facts` takes: one of these, each with the fields that pulse reads. */
@@ -125,6 +126,15 @@ export const factSchema = z.discriminatedUnion(
       'Where the copies of databases are that were opened and restored: "Backblaze".',
       {},
       (subject) => subject === COPIES,
+    ),
+    fact('gg.vyoh.copies', 'The server that keeps copies of the backups of others.', {}),
+    fact('gg.vyoh.system-updates', 'The server.', {}),
+    fact('gg.vyoh.restart', 'The server. It failed when a restart waits for too long.', {}),
+    fact(
+      'gg.vyoh.update-bot',
+      'The App that opens the pull requests with updates: "vyoh-updates".',
+      {},
+      (subject) => subject === UPDATE_BOT,
     ),
     fact(
       'gg.vyoh.way-out',

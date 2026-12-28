@@ -22,8 +22,7 @@ const {
   failed,
   good,
   setRows,
-  lists,
-  addDrill,
+  addSender,
   told,
 } = world;
 const { shows, notified, requests } = discord;
@@ -58,12 +57,7 @@ First: \`docker logs --tail 50 platform_deployer-backups-1\` on vyoh`,
   test('with the copies is told on no server, and is over with the next good drill', async ({
     onTestFinished,
   }) => {
-    const { senders } = lists;
-    onTestFinished(() => {
-      lists.senders = senders;
-    });
-    lists.senders = [...senders];
-    addDrill();
+    onTestFinished(addSender('drill'));
     const drill = (data = {}) => send(fact('drill', 'gg.vyoh.drill', 'Backblaze', { data }));
     const text = 'hello/nightly-2027-01-10.dump.age: age could not open the copy';
     await drill({ outcome: 'failed', text });
@@ -81,6 +75,70 @@ First: \`pnpm platform backup drill\` on the laptop, in any project`,
     expect(notified()).toEqual([
       'The copies at Backblaze cannot all be used',
       'The copies at Backblaze have to be tested again',
+    ]);
+  });
+
+  test('of the update bot waits until 9, also when it never ran', async ({ onTestFinished }) => {
+    onTestFinished(addSender('update-bot'));
+    const tell = (data = {}) =>
+      send(fact('update-bot', 'gg.vyoh.update-bot', 'vyoh-updates', { data }));
+    // It ran at 13:00, and has to be heard again before 8:17 the next morning.
+    await tell({ nextBefore: inFuture(19 * HOUR + 17 * MINUTE) });
+    await pass(19 * HOUR + 20 * MINUTE);
+    expect(await world.problems()).toEqual(['late vyoh-updates']);
+    expect(notified()).toEqual([]);
+
+    await run(42);
+    expect(shows()[0]).toBe(
+      `The update bot did not run
+Expected before 08:17. Last good one: 10 Jan 13:00.
+First: \`gh run list --workflow updates.yml --repo sergeantjonas/platform\` on the laptop`,
+    );
+    await tell({ outcome: 'failed', text: 'the job node failed' });
+    await run(1);
+    expect(shows()[0]).toMatch(/^The update bot failed\nReason: the job node failed\n/);
+    await tell();
+    await run(1);
+    expect(shows()[0]).toMatch(/^Solved after \d+ min: The update bot failed$/);
+  });
+
+  test('of a restart waits until 9, and one of the updates beside it does not', async ({
+    onTestFinished,
+  }) => {
+    onTestFinished(addSender('scripts.vyoh-argus'));
+    const say = (type: 'system-updates' | 'restart', text: string) =>
+      send(
+        fact('scripts.vyoh-argus', `gg.vyoh.${type}`, 'vyoh-argus', {
+          data: { outcome: 'failed', text },
+        }),
+      );
+    // 7:30 in Brussels.
+    await pass(18.5 * HOUR);
+    await say('system-updates', 'the last good one was 4 days ago');
+    await say('restart', 'a new kernel waits for 8 days');
+    await run(1);
+    expect(notified()).toEqual(['vyoh-argus does not get its system updates']);
+
+    await run(95);
+    expect(shows()).toContain(
+      'vyoh-argus has to be restarted\nReason: a new kernel waits for 8 days\nFirst: `sudo reboot` on vyoh-argus, at a moment when it may be away for a minute',
+    );
+  });
+
+  test('of scripts that stay away is one for each look, and none for the restart', async ({
+    onTestFinished,
+  }) => {
+    onTestFinished(addSender('scripts.vyoh-argus'));
+    for (const type of ['copies', 'system-updates', 'restart'] as const) {
+      await send(fact('scripts.vyoh-argus', `gg.vyoh.${type}`, 'vyoh-argus'));
+    }
+    // Past 9 while all is well, or the reminder names them too.
+    await pass(20 * HOUR - 2 * MINUTE);
+    await run(3);
+    await pass(5 * HOUR);
+    expect(notified()).toEqual([
+      'Nobody looked at the copies of backups on vyoh-argus',
+      'Nobody looked at the system updates of vyoh-argus',
     ]);
   });
 
@@ -356,10 +414,11 @@ describe('a problem that comes back', () => {
     await failed('gg.vyoh.deploy', 'hello');
     await pass(12.5 * HOUR);
 
-    expect(notified()).toEqual([
-      'hello failed, last good one: ?',
-      'hello failed, last good one: 10 Jan 20:55',
+    // The last two come from one round, and leave in any order.
+    expect(notified().toSorted()).toEqual([
       'Still open',
+      'hello failed, last good one: 10 Jan 20:55',
+      'hello failed, last good one: ?',
     ]);
   });
 
