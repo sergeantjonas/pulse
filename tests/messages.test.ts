@@ -22,6 +22,8 @@ const {
   failed,
   good,
   setRows,
+  lists,
+  addDrill,
   told,
 } = world;
 const { shows, notified, requests } = discord;
@@ -51,6 +53,30 @@ First: \`docker logs --tail 50 platform_deployer-backups-1\` on vyoh`,
     await run(1);
     expect(discord.raw()).toEqual(['Solved after 2 h 10 min: Nightly backups of vyoh are late']);
     expect(notified()).toEqual(['Nightly backups of vyoh are late']);
+  });
+
+  test('with the copies is told on no server, and is over with the next good drill', async () => {
+    lists.senders = [...lists.senders];
+    addDrill();
+    const drill = (data = {}) => send(fact('drill', 'gg.vyoh.drill', 'Backblaze', { data }));
+    const text = 'hello/nightly-2027-01-10.dump.age: age could not open the copy';
+    await drill({ outcome: 'failed', text });
+    await run(1);
+    expect(discord.raw()).toEqual([
+      `<@${OWNER}> The copies at Backblaze cannot all be used
+Reason: ${text}
+First: \`pnpm platform backup drill\` on the laptop, in any project`,
+    ]);
+    await drill({ nextBefore: inFuture(HOUR) });
+    await run(1);
+    expect(shows()).toEqual([expect.stringMatching(/^Solved after \d+ min: The copies at /)]);
+
+    await pass(3 * HOUR);
+    expect(notified()).toEqual([
+      'The copies at Backblaze cannot all be used',
+      'The copies at Backblaze have to be tested again',
+    ]);
+    lists.senders = lists.senders.filter(({ source }) => source !== 'drill');
   });
 
   test('of a server with all of its sites is one message', async () => {

@@ -67,6 +67,7 @@ const fact = <Type extends string, Data extends z.core.$ZodLooseShape>(
   });
 
 export const OUTSIDE_CHECK = 'healthchecks.io';
+const COPIES = 'Backblaze';
 const WAYS_OUT = ['Discord', OUTSIDE_CHECK];
 
 /** What `POST /api/facts` takes: one of these, each with the fields that pulse reads. */
@@ -119,6 +120,12 @@ export const factSchema = z.discriminatedUnion(
         .array(z.looseObject({ name: text(100) }))
         .check(z.describe('Every database that this round looked at.')),
     }),
+    fact(
+      'gg.vyoh.drill',
+      'Where the copies of databases are that were opened and restored: "Backblaze".',
+      {},
+      (subject) => subject === COPIES,
+    ),
     fact(
       'gg.vyoh.way-out',
       'What tells the owner when pulse cannot: "Discord" or "healthchecks.io".',

@@ -77,6 +77,9 @@ curl https://pulse.vyoh.gg/api/facts -H "authorization: Bearer $KEY" --json '{
   `gg.vyoh.server` leaves out no longer exists for pulse, and neither do its
   problems. So a deployer that cannot read its containers sends no report.
 
+**The drill** of the owner's laptop is a sender too, on no server. It sends `gg.vyoh.drill`
+once every 3 months, so its `nextBefore` is 95 days away.
+
 **A new sender** is a pull request here, in [`src/server/lists.ts`](src/server/lists.ts).
 Make its key, keep that at the sender, and put only the hash in the list:
 
