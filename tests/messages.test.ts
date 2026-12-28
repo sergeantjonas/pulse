@@ -78,7 +78,7 @@ First: \`pnpm platform backup drill\` on the laptop, in any project`,
     ]);
   });
 
-  test('of the update bot waits until 9, also when it never ran', async ({ onTestFinished }) => {
+  test('of the update bot waits until 9, also when it stayed away', async ({ onTestFinished }) => {
     onTestFinished(addSender('update-bot'));
     const tell = (data = {}) =>
       send(fact('update-bot', 'gg.vyoh.update-bot', 'vyoh-updates', { data }));
@@ -89,6 +89,7 @@ First: \`pnpm platform backup drill\` on the laptop, in any project`,
     expect(notified()).toEqual([]);
 
     await run(42);
+    expect(notified()).toEqual(['The update bot did not run']);
     expect(shows()[0]).toBe(
       `The update bot did not run
 Expected before 08:17. Last good one: 10 Jan 13:00.
@@ -132,10 +133,7 @@ First: \`gh run list --workflow updates.yml --repo sergeantjonas/platform\` on t
     for (const type of ['copies', 'system-updates', 'restart'] as const) {
       await send(fact('scripts.vyoh-argus', `gg.vyoh.${type}`, 'vyoh-argus'));
     }
-    // Past 9 while all is well, or the reminder names them too.
-    await pass(20 * HOUR - 2 * MINUTE);
-    await run(3);
-    await pass(5 * HOUR);
+    await pass(25 * HOUR);
     expect(notified()).toEqual([
       'Nobody looked at the copies of backups on vyoh-argus',
       'Nobody looked at the system updates of vyoh-argus',
@@ -331,7 +329,8 @@ describe('the table of messages', () => {
     expect(requests()).toEqual([]);
 
     await run(5);
-    expect(notified()).toEqual(['The deploy of hello failed', 'Still open']);
+    // The reminder of 9 says nothing about it.
+    expect(notified()).toEqual(['The deploy of hello failed']);
 
     // Its end can be told at any time.
     await pass(13 * HOUR);
@@ -414,11 +413,9 @@ describe('a problem that comes back', () => {
     await failed('gg.vyoh.deploy', 'hello');
     await pass(12.5 * HOUR);
 
-    // The last two come from one round, and leave in any order.
-    expect(notified().toSorted()).toEqual([
-      'Still open',
-      'hello failed, last good one: 10 Jan 20:55',
+    expect(notified()).toEqual([
       'hello failed, last good one: ?',
+      'hello failed, last good one: 10 Jan 20:55',
     ]);
   });
 

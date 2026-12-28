@@ -26,12 +26,16 @@ export async function followMessages(tx: Transaction, input: Input): Promise<voi
     .where(isNull(problems.closedAt))
     .orderBy(problems.openedAt, problems.key);
   const told: { title: string; since: Date }[] = [];
+  let silent = 0;
   for (const { problem, message } of open) {
     const title = await followOpen(tx, problem, message, input);
-    if (title !== null) told.push({ title, since: problem.since });
+    if (title === null) silent += 1;
+    // Its own message still has to come, such as one that waited for the same hour. The
+    // reminder would tell the owner twice.
+    else if (message?.discordId) told.push({ title, since: problem.since });
   }
   await followEnds(tx, input);
-  await remind(tx, told, open.length - told.length, input);
+  await remind(tx, told, silent, input);
 }
 
 /** Gives the title of its message, or null when there is none. */

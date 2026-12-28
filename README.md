@@ -169,7 +169,7 @@ A new type of fact or a new kind of problem does not compile without its rows.
   mention. When it is still open 10 minutes later, a new one with a mention takes its place.
 - **A problem that is over before its message could leave** is not sent.
 - **At 9 in the morning** in Brussels, one reminder names what is still open, and says how
-  many problems have no message.
+  many problems have no message. It leaves out one whose own message still has to come.
 - **The text follows** what the problem is and its newest fact. Of a report, which comes
   every minute, only the first counts. A changed row counts from the next problem on.
 - **What a sender writes** is shown as plain text on one line, and can mention nobody.
