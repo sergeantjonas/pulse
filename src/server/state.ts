@@ -20,7 +20,8 @@ export const state = (db: Db, lists: Lists) => async (app: Server) => {
       config: {
         contract: {
           users: ['console'],
-          expect: 'Asked when its page opens. Pulse works it out every 15 seconds.',
+          expect:
+            'Asked once a minute, and every 15 seconds while its page is open. Pulse works it out every 15 seconds.',
           whenDown:
             'The console shows everything as unknown, with the age of the last answer that it had.',
         },

@@ -74,7 +74,13 @@ export const LISTS: Lists = {
     ),
     deployerOf('vyoh-argus', 'adbc191d7bef61855ee311de1d8d78ab44d097355a99814e5dd074d8389edf8d'),
   ],
-  readers: [],
+  readers: [
+    {
+      name: 'console',
+      reads: 'state',
+      keyHash: '630c9d3e78c57b6ca7579a08157a6ab0aa47f7935783e105d178e886743187a6',
+    },
+  ],
   sites: [],
   ownServer: 'vyoh-argus',
   ownProject: 'pulse',
