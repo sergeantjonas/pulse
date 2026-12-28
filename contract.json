@@ -559,6 +559,308 @@
         }
       }
     },
+    "/api/state": {
+      "get": {
+        "x-users": [
+          "console"
+        ],
+        "x-expect": "Asked when its page opens. Pulse works it out every 15 seconds.",
+        "x-when-down": "The console shows everything as unknown, with the age of the last answer that it had.",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "lastRoundAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "When pulse last worked this out. When that is long ago, everything is unknown."
+                    },
+                    "problems": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "description": "What is wrong. More can come, so show one that you do not know by its subject and its parts."
+                          },
+                          "subject": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The project, server, group, address or database."
+                          },
+                          "server": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "null for what runs on no server of ours."
+                          },
+                          "since": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "When it began, as far as pulse can tell."
+                          },
+                          "openedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "When pulse was sure."
+                          },
+                          "parts": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "source": {
+                                  "type": "string"
+                                },
+                                "type": {
+                                  "type": "string"
+                                },
+                                "subject": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "null when nothing was heard yet."
+                                }
+                              },
+                              "required": [
+                                "source",
+                                "type",
+                                "subject"
+                              ]
+                            },
+                            "description": "Every signal that this one problem explains. With \"failed\" and \"late\", the first is what it is about."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "subject",
+                          "server",
+                          "since",
+                          "openedAt",
+                          "parts"
+                        ]
+                      },
+                      "description": "What is open now, the oldest first."
+                    },
+                    "signals": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string"
+                          },
+                          "subject": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "null when nothing was heard yet."
+                          },
+                          "server": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "null for what runs on no server of ours."
+                          },
+                          "project": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "null for what belongs to no project."
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "fine",
+                              "failed",
+                              "late",
+                              "unknown"
+                            ],
+                            "description": "As the last round left it, so the fact can be a few seconds newer."
+                          },
+                          "why": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "What the state alone does not say. More can come."
+                          },
+                          "since": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When this state began. null until the first round after it was heard."
+                          },
+                          "lastOkAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The last time that it was good."
+                          },
+                          "fact": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "time": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  "receivedAt": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  "outcome": {
+                                    "type": "string",
+                                    "enum": [
+                                      "ok",
+                                      "failed",
+                                      "skipped"
+                                    ]
+                                  },
+                                  "nextBefore": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "text": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "data": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {},
+                                    "description": "Everything else that the sender said, as it said it."
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "time",
+                                  "receivedAt",
+                                  "outcome",
+                                  "nextBefore",
+                                  "text",
+                                  "data"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The newest one. null when nothing was heard yet."
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "type",
+                          "subject",
+                          "server",
+                          "project",
+                          "state",
+                          "why",
+                          "since",
+                          "lastOkAt",
+                          "fact"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "lastRoundAt",
+                    "problems",
+                    "signals"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "x-users": [

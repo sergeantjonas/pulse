@@ -24,6 +24,14 @@ What is unusual here. The README has the commands and the layout.
   routes that say who uses them. Commit it with the change. A change that breaks
   a user fails `pnpm verify`. The README of `@vyoh/platform` says how to rename
   or remove something.
+- **The rules read only what they are given.** `src/server/rules` has no clock and
+  no database, so a test can play any hour. A new rule gets a scenario in `tests/`,
+  through the simulation: what is out there breaks, time passes, and the test looks
+  at every problem that there ever was.
+- **A fact waits for a round, and a round for a fact,** on the one row of the table
+  `self`. Never call another server between `lockSelf` and the end of a transaction.
+- **A word that can get more values is no `enum` in an answer,** such as `kind` and
+  `why`. `pnpm verify` calls a new value there a break of the contract.
 - **`src/contract` uses `zod/mini`,** as in every project.
 - **Only `dependencies` reach the image.** What the server imports goes there.
 - **`.github/workflows/pipeline.yml` is the same in every project.** The

@@ -1,11 +1,13 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNull } from 'drizzle-orm';
 import type { Db, Transaction } from './db/open.ts';
-import { awaited, databases, facts, signals } from './db/schema.ts';
+import { isSignal } from './db/read.ts';
+import { awaited, databases, facts, gaps, signals } from './db/schema.ts';
 import { addGap } from './gaps.ts';
 import { type Lists, ruleFor, senderOf } from './lists.ts';
 import { backupsOf, dumpedAt, reportOf } from './read-data.ts';
 import { dueOf, isLive, momentOf, saysFailed } from './rules/fact.ts';
-import { earliest } from './rules/time.ts';
+import { A_DAY_AND_A_BIT, DOUBTFUL_AFTER } from './rules/limits.ts';
+import { after, between, earliest } from './rules/time.ts';
 import { lockSelf } from './self.ts';
 
 export type NewFact = Omit<typeof facts.$inferSelect, 'receivedAt'>;
@@ -29,14 +31,10 @@ export async function record(
     if (written.length === 0) return { duplicate: true, lastRoundAt };
 
     const { source, type, subject } = fact;
-    const isSame = and(
-      eq(signals.source, source),
-      eq(signals.type, type),
-      eq(signals.subject, subject),
-    );
-    const [before] = await tx.select().from(signals).where(isSame);
+    const [before] = await tx.select().from(signals).where(isSignal(fact));
     // One that waited at its sender can come in after a newer one.
-    if (before && momentOf(fact) < momentOf(before)) return { duplicate: false, lastRoundAt };
+    if (before && !isLive(type) && momentOf(fact) < momentOf(before))
+      return { duplicate: false, lastRoundAt };
 
     const { id: factId, ...rest } = fact;
     const values = { ...rest, factId, ...follow(before, fact) };
@@ -56,6 +54,7 @@ export async function record(
       await tx.insert(awaited).values({ source, type, addedAt: receivedAt }).onConflictDoNothing();
     }
     if (type === 'gg.vyoh.server') {
+      if (before) await noteSilence(tx, subject, before.receivedAt, receivedAt);
       await keepDatabases(tx, subject, reportOf(fact).databases, receivedAt);
     }
     if (type === 'gg.vyoh.backups') {
@@ -69,7 +68,7 @@ export async function record(
       senderOf(lists, source)?.server === lists.ownServer;
     if (isOwnRestore && !saysFailed(fact)) {
       const from = earliest(dumpedAt(fact), receivedAt);
-      await addGap(tx, { from, until: receivedAt, reason: 'restored' });
+      await addGap(tx, { from, until: receivedAt, reason: 'restored', server: null });
     }
     return { duplicate: false, lastRoundAt };
   });
@@ -95,23 +94,43 @@ function follow(before: SignalRow | undefined, fact: NewFact & { receivedAt: Dat
   };
 }
 
-/** Follows the names in a report. One that comes back later starts as a new one. */
+/**
+ * Follows the names in a report. One that is gone stays known for a while, so a single
+ * report without it does not start its time without a backup again.
+ */
 async function keepDatabases(
   tx: Transaction,
   server: string,
   names: string[],
-  firstNamedAt: Date,
+  receivedAt: Date,
 ): Promise<void> {
   const known = await tx.select().from(databases).where(eq(databases.server, server));
-  const added = [...new Set(names)].filter((name) => !known.some((one) => one.name === name));
-  const gone = known.map(({ name }) => name).filter((name) => !names.includes(name));
+  const isCurrent = ({ leftAt }: (typeof known)[number]) =>
+    leftAt === null || receivedAt <= after(leftAt, A_DAY_AND_A_BIT);
+  const old = known.filter((one) => !isCurrent(one)).map(({ name }) => name);
+  const back = known.filter((one) => one.leftAt && isCurrent(one) && names.includes(one.name));
+  const added = [...new Set(names)].filter(
+    (name) => !known.some((one) => one.name === name && isCurrent(one)),
+  );
+  const gone = known.filter((one) => !one.leftAt && !names.includes(one.name));
+  const some = (list: string[]) => and(eq(databases.server, server), inArray(databases.name, list));
+  if (old.length > 0) await tx.delete(databases).where(some(old));
+  if (back.length > 0) {
+    await tx
+      .update(databases)
+      .set({ leftAt: null })
+      .where(some(back.map(({ name }) => name)));
+  }
   if (added.length > 0) {
-    await tx.insert(databases).values(added.map((name) => ({ server, name, firstNamedAt })));
+    await tx
+      .insert(databases)
+      .values(added.map((name) => ({ server, name, firstNamedAt: receivedAt })));
   }
   if (gone.length > 0) {
     await tx
-      .delete(databases)
-      .where(and(eq(databases.server, server), inArray(databases.name, gone)));
+      .update(databases)
+      .set({ leftAt: receivedAt })
+      .where(some(gone.map(({ name }) => name)));
   }
 }
 
@@ -126,4 +145,30 @@ async function noteBackup(
     .update(databases)
     .set({ lastBackupAt })
     .where(and(eq(databases.server, server), inArray(databases.name, names)));
+}
+
+/**
+ * Notes that a server was away, also when that was too short to be called silent: its
+ * sites went down with it. While pulse itself was away, that says nothing.
+ */
+async function noteSilence(
+  tx: Transaction,
+  server: string,
+  lastHeard: Date,
+  until: Date,
+): Promise<void> {
+  if (between(lastHeard, until) <= DOUBTFUL_AFTER) return;
+  const [own] = await tx
+    .select()
+    .from(gaps)
+    .where(and(isNull(gaps.server), gt(gaps.until, lastHeard)))
+    .orderBy(desc(gaps.until))
+    .limit(1);
+  // It was heard until pulse left, and again right after pulse was back.
+  const isExplained =
+    own &&
+    between(own.until, until) <= DOUBTFUL_AFTER &&
+    between(lastHeard, own.from) <= DOUBTFUL_AFTER;
+  if (isExplained) return;
+  await addGap(tx, { from: lastHeard, until, reason: 'server-silent', server });
 }

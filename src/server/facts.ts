@@ -52,7 +52,12 @@ export const facts = (db: Db, lists: Lists, now: () => Date) => async (app: Serv
         db,
         lists,
         {
-          ...{ source, id, type, subject, outcome, data },
+          source,
+          id,
+          type,
+          subject,
+          outcome,
+          data,
           time: new Date(fact.time),
           nextBefore: nextBefore === undefined ? null : new Date(nextBefore),
           text: text ?? null,

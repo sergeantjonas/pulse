@@ -2,6 +2,13 @@
 
 Takes facts from servers and projects, and works out what is late or broken.
 
+Servers, deployers, backups and scripts tell pulse what happened, and before when
+they will tell again. Every 15 seconds pulse works out what failed and what stayed
+away, and which of that has one cause. The plan is in
+[`docs/pulse.md`](https://github.com/sergeantjonas/platform/blob/main/docs/pulse.md) of
+the platform repo. Pulse is not online yet: it tells nobody what it finds until
+step 6 of that plan.
+
 For own use, without support. It has no licence.
 
 ## Working on it
@@ -37,6 +44,83 @@ The last one fetches both browsers the first time, about 170 MB.
 
 Between `contract` and `api` comes `migrations`: the migrations make the tables
 that the code names, and the version from before can work after each of them.
+
+## Facts
+
+A sender posts a [CloudEvent](https://github.com/cloudevents/spec/blob/v1.0.2/cloudevents/spec.md)
+to `/api/facts`, as `application/json` or `application/cloudevents+json`, with its key:
+
+```sh
+curl https://pulse.vyoh.gg/api/facts -H "authorization: Bearer $KEY" --json '{
+  "specversion": "1.0",
+  "id": "vyoh/2026-12-27T02:30:41Z",
+  "source": "backups.vyoh",
+  "type": "gg.vyoh.backups",
+  "subject": "vyoh",
+  "time": "2026-12-27T02:30:41Z",
+  "data": { "outcome": "ok", "nextBefore": "2026-12-28T05:30:00Z", "databases": [{ "name": "hello" }] }
+}'
+```
+
+- **A 200** means that pulse has it, also when it had it already. Until then the
+  sender keeps the fact and sends it again.
+- **A 4xx** means that the fact is wrong, or that the sender may not send it. Sending
+  it again does not help. The answer says why, and so does the log of pulse.
+- **The types,** and what pulse reads in each, are in
+  [`src/contract/fact.ts`](src/contract/fact.ts) and in `contract.json`. Any other
+  field in `data` is kept as it is, for the console.
+- **A report names everything.** A container or a project that the newest
+  `gg.vyoh.server` leaves out no longer exists for pulse, and neither do its
+  problems. So a deployer that cannot read its containers sends no report.
+
+**A new sender** is a pull request here, in [`src/server/lists.ts`](src/server/lists.ts).
+Make its key, keep that at the sender, and put only the hash in the list:
+
+```sh
+KEY=$(openssl rand -hex 32)
+printf %s "$KEY" | shasum -a 256
+```
+
+From the first round with it, pulse waits 26 hours for each type that has to say
+when it comes again. After that it calls the sender late.
+
+## States and problems
+
+`GET /api/state` gives every signal and every open problem, to a reader with a key. A signal is
+a source, a type and a subject together, and its state is one of four:
+
+| State     | When                                                                |
+| --------- | ------------------------------------------------------------------- |
+| `fine`    | the last fact was `ok` or `skipped`, and the next is not late       |
+| `failed`  | the last fact was `failed`, or a site failed three checks in a row  |
+| `late`    | `nextBefore` has passed                                             |
+| `unknown` | nothing was heard yet, or pulse cannot tell. Mostly `why` says more |
+
+What fails or is late opens a problem, and the next good fact closes it. One cause is
+one problem, so `kind` says what pulse made of it:
+
+| Kind                                                        | What is wrong                                                   |
+| ----------------------------------------------------------- | --------------------------------------------------------------- |
+| `failed`, `late`                                            | one signal                                                      |
+| `server-down`                                               | a server does not report, and none of its sites answers         |
+| `deployer-silent`                                           | a server does not report, and a site of it answers              |
+| `server-silent`                                             | a server does not report, and it has no site that can tell more |
+| `sites-down`                                                | every site of a server, while the server reports                |
+| `group-down`                                                | every site that depends on one thing                            |
+| `nothing-arrives`                                           | no server reports, while pulse can reach others                 |
+| `cut-off`                                                   | pulse reaches nothing outside its own server                    |
+| `checks-late`                                               | pulse does not check the sites any more                         |
+| `database-without-backup`                                   | the deployer names it, and no nightly round did for 26 hours    |
+| `pulse-was-away`, `pulse-was-cut-off`, `pulse-was-restored` | facts of that time can be missing for good                      |
+| `nothing-arrived`                                           | after a long `nothing-arrives`, something still did not come    |
+
+A problem closes in one of three ways, which the table `problems` keeps: `solved`,
+`gone` when what it was about no longer exists, and `part` when another problem
+explains it. One that comes back is a new problem with the same `key`.
+
+The rules are in [`src/server/rules/`](src/server/rules/), from what is known to what
+is wrong. They read no clock and no database. The limits, such as the 26 hours, are
+in `limits.ts`.
 
 ## The database
 

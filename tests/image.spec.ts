@@ -41,3 +41,13 @@ test('a missing file is a 404 and not the page', async ({ request }) => {
     'content-type': expect.stringContaining('text/plain'),
   });
 });
+
+// Also shows that both routes and what they load reached the image.
+test('pulse asks everyone for a key', async ({ request }) => {
+  const answers = [await request.get('/api/state'), await request.post('/api/facts', { data: {} })];
+
+  for (const answer of answers) {
+    expect(answer.status()).toBe(401);
+    expect(await answer.json()).toMatchObject({ error: 'Unauthorized' });
+  }
+});

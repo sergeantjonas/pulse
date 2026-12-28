@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { afterAll, beforeEach, describe, expect, test } from 'vitest';
 import { acceptedSchema } from '../src/contract/fact.ts';
 import { buildApp } from '../src/server/app.ts';
@@ -174,7 +174,7 @@ test('follows the databases of a server, and when a round looked at them', async
   const rows = await db
     .select()
     .from(databases)
-    .where(eq(databases.server, 'vyoh'))
+    .where(and(eq(databases.server, 'vyoh'), isNull(databases.leftAt)))
     .orderBy(databases.name);
   expect(rows.map(({ name, lastBackupAt }) => [name, lastBackupAt !== null])).toEqual([
     ['hello', true],
