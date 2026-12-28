@@ -40,15 +40,7 @@ export type Lists = {
 
 /** Each program that starts to report adds itself here. Before that, pulse would call it late. */
 export const LISTS: Lists = {
-  senders: [
-    {
-      // For one fact by hand, to see a first message at Discord. It goes after that.
-      source: 'by-hand',
-      server: 'vyoh-argus',
-      keyHash: 'd19af7ac9ab3df83872fecc398d6f304af21ef54356e2effd6049b76f8a29d03',
-      types: { 'gg.vyoh.deploy': { nextBefore: true } },
-    },
-  ],
+  senders: [],
   readers: [],
   sites: [],
   ownServer: 'vyoh-argus',
