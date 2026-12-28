@@ -137,7 +137,8 @@ of each container. A server that is silent has none, so an old number never look
 new one. Each name has a line that says what it is.
 
 A reader is in the same file as the senders, with the hash of its key, and its key opens one
-address: the state or the numbers. Neither has a reader yet.
+address: the state or the numbers. The console reads the state. The numbers
+have no reader yet.
 
 ## Messages
 
