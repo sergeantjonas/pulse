@@ -101,14 +101,14 @@ export const LISTS: Lists = {
       keyHash: 'fb5364abf2ab50d953cb2c1b85121f9b646346e431fe763cd41c59cea57fbc64',
       types: { 'gg.vyoh.drill': { nextBefore: true } },
     },
-    scriptsOf('vyoh', '0000000000000000000000000000000000000000000000000000000000000001'),
-    scriptsOf('vyoh-argus', '0000000000000000000000000000000000000000000000000000000000000002', {
+    scriptsOf('vyoh', '3ed97cfcd3c6eeb84d01f27d7fa32a2e58bdb8b34a22e0cd7ee41cd914177b2c'),
+    scriptsOf('vyoh-argus', 'e6845046db0eff2fa99f962103f9fa13d1b956b2fa7141796dc16e307fcb60b3', {
       'gg.vyoh.copies': { nextBefore: true },
     }),
     // `updates.yml` in the platform repo, which runs on GitHub.
     {
       source: 'update-bot',
-      keyHash: '0000000000000000000000000000000000000000000000000000000000000003',
+      keyHash: '4db73c7840908fe837aceb59388a887b5150f20794876e33c19aa9729b50e294',
       types: { 'gg.vyoh.update-bot': { nextBefore: true } },
     },
   ],
