@@ -28,13 +28,13 @@ describe('while Discord is away', () => {
     // Also when pulse starts again meanwhile.
     world.restart();
     await run(30);
-    expect(notified()).toEqual(['Container hello\\/app on vyoh does not stay up']);
+    expect(notified()).toEqual(['Container hello/app on vyoh does not stay up']);
     expect(await told()).toEqual(['waiting']);
 
     discord.works();
     await run(2);
     expect(shows()).toEqual([
-      'Solved after 1 min: Container hello\\/app on vyoh does not stay up',
+      'Solved after 1 min: Container hello/app on vyoh does not stay up',
       `The deploy of hello failed\nReason: it did not start\n${DEPLOYER}`,
     ]);
     expect((await state()).missed).toMatchObject([{ kind: 'failed', subject: 'notes' }]);

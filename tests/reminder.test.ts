@@ -22,7 +22,7 @@ describe('the reminder', () => {
 
     expect(shows()[2]).toBe(
       `Still open
-- Container notes\\/app on vyoh does not stay up, since 10 Jan 13:00
+- Container notes/app on vyoh does not stay up, since 10 Jan 13:00
 - The deploy of hello failed, since 10 Jan 13:00`,
     );
     await run(60);
@@ -31,7 +31,7 @@ describe('the reminder', () => {
     await good('gg.vyoh.deploy', 'hello');
     await pass(23 * HOUR);
     expect(shows()[3]).toBe(
-      'Still open\n- Container notes\\/app on vyoh does not stay up, since 10 Jan 13:00',
+      'Still open\n- Container notes/app on vyoh does not stay up, since 10 Jan 13:00',
     );
     expect(notified()).toHaveLength(4);
   });

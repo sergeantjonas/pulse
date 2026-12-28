@@ -79,8 +79,8 @@ First: look at it in the console of Hetzner`,
     await run(2);
 
     expect(shows()).toEqual([
-      'Part of another problem now: hello.vyoh.gg is down\nThat one: Container hello\\/app on vyoh does not stay up',
-      'Container hello\\/app on vyoh does not stay up\nReason: it did not start\nFirst: `docker ps --all` on vyoh',
+      'Part of another problem now: hello.vyoh.gg is down\nThat one: Container hello/app on vyoh does not stay up',
+      'Container hello/app on vyoh does not stay up\nReason: it did not start\nFirst: `docker ps --all` on vyoh',
     ]);
   });
 
@@ -367,13 +367,69 @@ describe('what a sender writes', () => {
 
     expect(notified()).toEqual([]);
     expect(shows()).toEqual([
-      `hello\n\\<\\@${OWNER}\\> \\<\\@&1\\> \\@everyone \\@here \\<#1\\> \\<\\/run\\:1\\>`,
-      'hello-1\n\\# big \\> quote - list 1. one',
+      `hello\n\\<\\@${OWNER}> \\<\\@&1> \\@everyone \\@here \\<#1> \\</run:1>`,
+      'hello-1\n\\# big > quote - list 1. one',
       'hello-2\n\\*\\*bold\\*\\* \\_\\_under\\_\\_ \\~\\~gone\\~\\~ \\|\\|hidden\\|\\| \\`code\\` \\`\\`\\`block\\`\\`\\`',
-      'hello-3\n\\[click\\](https\\:\\/\\/evil.example) https\\:\\/\\/evil.example discord.gg\\/evil \\:skull\\:',
-      'hello-4\n\\\\\\*not escaped\\\\\\* turned invisible {server} \\[x\\]',
+      'hello-3\n[click]\\(https\\://evil.example) https\\://evil.example discord.gg\\/evil \\:skull:',
+      'hello-4\n\\\\\\*not escaped\\\\\\* turned invisible {server} [x]',
       'hello-5\nfar away e\u0301\u0301\u0301\u0301\u0301 \u2764\uFE0F',
     ]);
+  });
+
+  // The notification on a phone shows a backslash.
+  test.each([
+    'the new version did not answer /health within 60 seconds',
+    'engram: the test restore failed at 03:41:20 with exit code 1',
+    '[ERROR] connect ECONNREFUSED 127.0.0.1:5432 (3 times)',
+    'ghcr.io/sergeantjonas/hello:sha-1b1614f is not there',
+    '~5 GB of /var/lib/docker, and < 25 GB of disk free -> 23.4 GB',
+    'platform_deployer-backups-1 | jonas@example.com #12 at 3:4:5',
+    '-1 is not 24.9',
+  ])('keeps its own look when it is as usual: %s', async (text) => {
+    await failed('gg.vyoh.container', 'vyoh-gg/api', text);
+    await round();
+
+    const [title, reason] = shows()[0]?.split('\n') ?? [];
+    expect(title).toBe('Container vyoh-gg/api on vyoh does not stay up');
+    expect(reason).toBe(`Reason: ${text}`);
+  });
+
+  test.each([
+    ['> quote', '\\> quote'],
+    ['>>> quote', '\\>>> quote'],
+    ['-# small', '\\-# small'],
+    ['## - 1. # x', '\\## - 1. # x'],
+    ['1. list', '1\\. list'],
+    ['12) list', '12\\) list'],
+    ['+ list', '\\+ list'],
+    ['a_b_é a_b_\u017F a_b_\u212A', 'a_b\\_é a_b\\_\u017F a_b\\_\u212A'],
+    ['<=a@b.example> <@!1>', '\\<=a@b.example> \\<\\@!1>'],
+    [':piñata: :x~1:', '\\:piñata: \\:x~1:'],
+    ['a__b__c _d e_ f_g h_', 'a\\_\\_b\\_\\_c \\_d e\\_ f_g h\\_'],
+    ['<+3212345678> <a@b.example> <t:0>', '\\<+3212345678> \\<a@b.example> \\<t:0>'],
+    ['x](https://evil.example)', 'x]\\(https\\://evil.example)'],
+    [':+1::skin-tone-2: :100:', '\\:+1:\\:skin-tone-2: \\:100:'],
+    ['DISCORD.GG/x dis.gd/x discordapp.com/x', 'DISCORD.GG\\/x dis.gd\\/x discordapp.com\\/x'],
+  ])('has a backslash where Discord would shape it: %s', async (text, shown) => {
+    setRows({ 'gg.vyoh.deploy failed': { send: 'quiet', title: '{reason}' } });
+    await failed('gg.vyoh.deploy', 'hello', text);
+    await round();
+
+    expect(shows()).toEqual([shown]);
+  });
+
+  test.each([
+    ['-#', '\\-#'],
+    ['##', '\\##'],
+    ['-', '\\-'],
+    ['>', '\\>'],
+    ['1.', '1\\.'],
+  ])('is no line start as a name: %s', async (name, shown) => {
+    setRows({ 'gg.vyoh.deploy failed': { send: 'quiet', title: '{reason} is down' } });
+    await failed('gg.vyoh.deploy', 'hello', name);
+    await round();
+
+    expect(shows()).toEqual([`${shown} is down`]);
   });
 
   test('cannot say what to do first, or be on a line of its own', async () => {
