@@ -29,6 +29,10 @@ const healthy = () => ({
     vyoh: ['hello/app', 'notes/app', 'logs/collector'],
     'vyoh-argus': ['pulse/app', 'console/app'],
   } as Record<string, string[]>,
+  /** Left out, a report does not name the disk. */
+  disks: {} as Record<string, { free: number; total: number }>,
+  /** What else a report says, such as that its server failed. */
+  reports: {} as Record<string, { outcome: 'failed'; text: string }>,
   databases: { vyoh: ['hello'], 'vyoh-argus': ['pulse'] } as Record<string, string[]>,
 });
 
@@ -54,6 +58,8 @@ export function makeSimulation(change: Partial<Lists> = {}) {
         })),
         containers: (out.containers[server] ?? []).map((name) => ({ name })),
         databases: out.databases[server] ?? [],
+        ...(out.disks[server] && { disk: out.disks[server] }),
+        ...out.reports[server],
       },
     });
 

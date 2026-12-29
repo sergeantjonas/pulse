@@ -37,7 +37,8 @@ What is unusual here. The README has the commands and the layout.
 - **What Discord has to show is in the table `messages`.** A round writes it there, and a good
   fact when its row says so. Only `src/server/messages/tell.ts` calls Discord. It runs beside the rounds: a slow answer in a
   round would make pulse look away.
-- **Every text of a message is in `src/server/messages/table.ts`.** A sender's word gets into
+- **Every text of a message is in `src/server/messages/table.ts`,** except the reason that pulse
+  itself writes about a disk (`src/server/rules/disks.ts`). A sender's word gets into
   one only through `plain()`, and never at the start of a line of its own: it could pose as
   the line that says what to do first.
 - **`tests/discord.ts` stands in for Discord.** No test and no check calls the real one.

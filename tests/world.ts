@@ -3,7 +3,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import type * as z from 'zod/mini';
 import type { acceptedSchema, Fact } from '../src/contract/fact.ts';
 import { buildApp } from '../src/server/app.ts';
-import type { Lists, Sender } from '../src/server/lists.ts';
+import { LISTS, type Lists, type Sender } from '../src/server/lists.ts';
 import { MESSAGES } from '../src/server/messages/table.ts';
 import { DAY, HOUR, MINUTE } from '../src/server/rules/time.ts';
 import { makeBoard } from '../src/server/status.ts';
@@ -72,6 +72,7 @@ export function makeWorld(change: Partial<Lists> = {}) {
     },
     ownServer: 'vyoh-argus',
     ownProject: 'pulse',
+    disks: LISTS.disks,
     messages: MESSAGES,
     ...change,
   };

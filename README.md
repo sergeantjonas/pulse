@@ -126,6 +126,7 @@ one problem, so `kind` says what pulse made of it:
 | `cut-off`                                                   | pulse reaches nothing outside its own server                    |
 | `checks-late`                                               | pulse does not check the sites any more                         |
 | `certificate-runs-out`                                      | less than a quarter of its time is left, for all of its sites   |
+| `disk-fills-up`                                             | at its pace a disk is full within 14 days, or it nearly is      |
 | `database-without-backup`                                   | the deployer names it, and no nightly round did for 26 hours    |
 | `pulse-was-away`, `pulse-was-cut-off`, `pulse-was-restored` | facts of that time can be missing for good                      |
 | `nothing-arrived`                                           | after a long `nothing-arrives`, something still did not come    |
@@ -164,6 +165,30 @@ also reads the certificate then. Three failed checks in a row are an outage.
   cut-off. It ends there, and a new one begins at the first check after it that fails. These
   times are `gaps` in the answer.
 - **On a laptop and in the pipeline** nothing is checked, as nothing is told.
+
+## Disks
+
+Pulse warns when the disk of a server fills up. It works that out from the reports, in
+[`src/server/rules/disks.ts`](src/server/rules/disks.ts). The room is what is left until the
+disk is full, or until the server stops doing something: `disks` in the lists says that argus
+refuses copies of backups with less than 20 GB free. A GB is 1024³ bytes here, as in `df -h`.
+
+- **The pace** is how much came in per day, over the last 3 days or the last 7 when that is
+  more. The busiest day does not count, so one busy day gives no message.
+- **It warns** when the room lasts less than 14 days at that pace, which it looks at once a day.
+  In every round it warns when the room is less than 10% of the disk.
+- **It is solved** when the room is 12% of the disk again and lasts 14 days, also at the average
+  of the last 3 days with the busiest one. So a cleanup solves it the same day.
+- **What it found** is a fact of pulse itself, `gg.vyoh.disk`: with the first report of each day
+  in Brussels, when the problem begins or ends, and when little or nothing is left. The first ones of the last 7 days are what
+  the rule compares with. A day without one counts as the middle of its neighbours, and after
+  two in a row it takes 3 days until there is a pace again.
+- **In its `data`** are `used`, `size` and `limit` in bytes, `perDay`, and `fullOn`, the moment at
+  which the room is gone. While there is a problem, `perDay` is the average with the busiest day,
+  as in the message. `perDay` is `null` while too few days are known. `fullOn` is `null` then too,
+  and when the disk does not grow or has room for ten years.
+- **The deployer's own warning** below 25 GB is part of this problem, so one disk is one message.
+- **While a server is silent** nothing changes.
 
 ## The facts of before
 

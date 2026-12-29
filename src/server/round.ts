@@ -2,6 +2,7 @@ import { and, eq, gte, isNotNull, isNull, lt } from 'drizzle-orm';
 import type { Db, Transaction } from './db/open.ts';
 import { isSignal, readSignals } from './db/read.ts';
 import { awaited, databases, facts, gaps, messages, problems, self, signals } from './db/schema.ts';
+import { followDisks } from './disks.ts';
 import { addGap } from './gaps.ts';
 import { keepHistory } from './history.ts';
 import { type Lists, ruleFor, senderOf } from './lists.ts';
@@ -41,6 +42,9 @@ export async function doRound(db: Db, lists: Lists, now: Date): Promise<Answers 
     const ended = endedGaps(world, watched, lookOutside(world, watched));
     for (const gap of ended) await addGap(tx, gap);
     if (ended.length > 0) world.gaps = await readGaps(tx, now);
+
+    // What it finds counts in this round too.
+    if (await followDisks(tx, world, watched)) Object.assign(world, await readSignals(tx));
 
     const verdict = judge(world);
     await keepStates(tx, verdict);

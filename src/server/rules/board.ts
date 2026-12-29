@@ -11,6 +11,7 @@ export type OwnKind =
   | 'cut-off'
   | 'checks-late'
   | 'certificate-runs-out'
+  | 'disk-fills-up'
   | 'database-without-backup'
   | 'pulse-was-away'
   | 'pulse-was-cut-off'

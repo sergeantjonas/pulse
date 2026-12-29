@@ -1,6 +1,7 @@
 import { backupsOf } from '../read-data.ts';
 import type { Board, Kind } from './board.ts';
 import { findCertificateProblems } from './certificates.ts';
+import { findDiskProblems } from './disks.ts';
 import { isLive, WAY_OUT } from './fact.ts';
 import { isLong, isOwn, nameOf } from './gaps.ts';
 import {
@@ -15,7 +16,7 @@ import { justAnswered, type Network } from './network.ts';
 import { findSiteProblems } from './site-problems.ts';
 import type { States } from './states.ts';
 import { after, between, latest } from './time.ts';
-import { isCertificate, isChecked, isReport, isSite, type Watched } from './watch.ts';
+import { isCertificate, isChecked, isDisk, isReport, isSite, type Watched } from './watch.ts';
 import { keyOf, type World } from './world.ts';
 
 export type Context = {
@@ -79,6 +80,7 @@ export function findProblems(
   findServerProblems(context);
   findSiteProblems(context);
   findCertificateProblems(context);
+  findDiskProblems(context);
   findDatabaseProblems(context);
   findGapProblems(context);
 
@@ -97,9 +99,11 @@ export function findProblems(
   return board;
 }
 
-/** Everything that reports, except whether a server is alive and what pulse checks itself. */
+/** Everything that reports, except whether a server is alive and what has a problem of its own. */
 function findSignalProblems({ watched, states, board, network, mayFallSilent, world }: Context) {
-  for (const one of watched.filter((each) => !isChecked(each) && !isCertificate(each))) {
+  for (const one of watched.filter(
+    (each) => !isChecked(each) && !isCertificate(each) && !isDisk(each),
+  )) {
     const { state, since } = states.of(one);
     const isSilentReport = isReport(one) && one.signal !== null && state === 'late';
     if (state === 'unknown' || isSilentReport) board.stay.add(one.key);
@@ -251,13 +255,14 @@ function findGapProblems({ watched, states, board, world, isOpen }: Context) {
     if (reason === 'server-silent' || !isLong(gap)) continue;
     const key = `gap ${gap.id}`;
     board.known.add(key);
-    // Without what comes every minute, a certificate, which pulse soon reads again, and what
-    // was wrong before: that is a problem already.
+    // Without what comes every minute, a certificate and a disk, which pulse soon looks at
+    // again, and what was wrong before: that is a problem already.
     const parts = watched.filter(
       (one) =>
         states.of(one).gap?.id === gap.id &&
         !isLive(one.name.type) &&
         !isCertificate(one) &&
+        !isDisk(one) &&
         !isOpen(one.key),
     );
     const canCatchUp = world.now <= after(gap.until, CATCH_UP);

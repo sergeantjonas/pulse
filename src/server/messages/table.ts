@@ -1,6 +1,6 @@
 import type { FactType } from '../../contract/fact.ts';
 import type { OwnKind } from '../rules/board.ts';
-import type { CERTIFICATE, SITE } from '../rules/fact.ts';
+import type { CERTIFICATE, DISK, SITE } from '../rules/fact.ts';
 
 /** From the first hour on, and before the last one. By the clock of Brussels. */
 export type Hours = { from: number; until: number };
@@ -23,7 +23,7 @@ export type Reminder = Row & { hours: Hours; item: string; rest: string };
 
 // A server reports every minute, so a good report is no news.
 type Told = Exclude<FactType, 'gg.vyoh.server'>;
-export type GoodRow = `${Told | typeof CERTIFICATE} good`;
+export type GoodRow = `${Told | typeof CERTIFICATE | typeof DISK} good`;
 export type ProblemRow =
   | `${Told} ${'failed' | 'late'}`
   | `${'gg.vyoh.server' | typeof SITE} failed`
@@ -244,6 +244,14 @@ export const MESSAGES: Table = {
     hours: BY_DAY,
     title: 'The certificate of {name} was not renewed',
     text: 'It runs out on {expires}. Sites that use it: {count}.\nFirst: `sudo certbot renew`[ on {server}]',
+  },
+  'gg.vyoh.disk good': { send: 'no', title: 'The disk of {name} has room' },
+  'disk-fills-up': {
+    send: 'mention',
+    hours: BY_DAY,
+    title: 'The disk of {name} fills up',
+    // Without a word before the reason: pulse wrote this one, and no sender can.
+    text: '{reason}\nFirst: `sudo du -xhd2 / | sort -h | tail -20` on {name}',
   },
   'database-without-backup': {
     send: 'mention',

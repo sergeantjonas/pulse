@@ -55,3 +55,6 @@ export const MOST_OUTAGES = 300;
 
 /** How long facts and closed problems stay. */
 export const KEPT_FOR = 180 * DAY;
+
+/** As `df -h` counts it. */
+export const GB = 1024 ** 3;

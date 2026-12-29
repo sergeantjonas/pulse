@@ -1,5 +1,6 @@
 import type { FactType } from '../contract/fact.ts';
 import { MESSAGES, type Table } from './messages/table.ts';
+import { GB } from './rules/limits.ts';
 
 /** Whoever has a key. Keys are random and long, so their hashes may be public. */
 export type Holder = {
@@ -49,6 +50,14 @@ export type Site = {
   onlyShowsNetwork?: boolean;
 };
 
+/** Until where a disk may fill up. */
+export type Room = {
+  /** In bytes. With less free room than this, it does not do its work any more. */
+  keepsFree: number;
+  /** What it does then, such as "is full". */
+  thenIt: string;
+};
+
 /** What the status page shows, and how. */
 export type Page = {
   /** In the order of the page. A site without a group is in the first. */
@@ -68,6 +77,8 @@ export type Lists = {
   ownServer: string;
   /** What the deployer calls pulse. */
   ownProject: string;
+  /** What a server keeps free on its disk. Left out, that may fill up completely. */
+  disks: Partial<Record<string, Room>>;
   /** What is sent to Discord for each kind of problem, and with which text. */
   messages: Table;
 };
@@ -218,6 +229,8 @@ export const LISTS: Lists = {
   },
   ownServer: 'vyoh-argus',
   ownProject: 'pulse',
+  // The same as `keep_free` in `receive-backup`, in the infra repo.
+  disks: { 'vyoh-argus': { keepsFree: 20 * GB, thenIt: 'refuses copies of backups' } },
   messages: MESSAGES,
 };
 
