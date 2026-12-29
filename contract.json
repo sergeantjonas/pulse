@@ -1250,6 +1250,1040 @@
         }
       }
     },
+    "/api/numbers/container": {
+      "get": {
+        "x-users": [
+          "console"
+        ],
+        "x-expect": "Every minute, only while a problem with that container is open.",
+        "x-when-down": "The problem has no graph.",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Point i is from this moment + i × stepSeconds on, for stepSeconds long. The last one is the last that is complete, and every list is equally long."
+                    },
+                    "stepSeconds": {
+                      "type": "integer"
+                    },
+                    "memoryLimitBytes": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "null when it has none."
+                    },
+                    "memoryUsedBytes": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "description": "The last 24 hours. null when nothing was measured."
+                    },
+                    "memoryUsedBytesHighest": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "description": "The highest minute."
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "stepSeconds",
+                    "memoryLimitBytes",
+                    "memoryUsedBytes",
+                    "memoryUsedBytesHighest"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "number",
+                      "enum": [
+                        503
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "error",
+                    "message"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "server",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "description": "As the report of that server names it, such as \"hello/app\".",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "As the report of that server names it, such as \"hello/app\"."
+            }
+          }
+        ]
+      }
+    },
+    "/api/numbers/now": {
+      "get": {
+        "x-users": [
+          "console"
+        ],
+        "x-expect": "Every minute, while its page is open.",
+        "x-when-down": "The page has no processor, network and answer time of now.",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "servers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "at": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When it was measured."
+                          },
+                          "processor": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "From 0 to 1, over the last 5 minutes."
+                          },
+                          "receivedBytesPerSecond": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Over the last 5 minutes."
+                          },
+                          "sentBytesPerSecond": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Over the last 5 minutes."
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "at",
+                          "processor",
+                          "receivedBytesPerSecond",
+                          "sentBytesPerSecond"
+                        ]
+                      }
+                    },
+                    "projects": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "server": {
+                            "type": "string"
+                          },
+                          "at": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When it was measured."
+                          },
+                          "processor": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The share of all cores of its server, over the last 5 minutes."
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "server",
+                          "at",
+                          "processor"
+                        ]
+                      }
+                    },
+                    "sites": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "address": {
+                            "type": "string"
+                          },
+                          "at": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When it was measured."
+                          },
+                          "answerMs": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Its last check. null while it is down."
+                          }
+                        },
+                        "required": [
+                          "address",
+                          "at",
+                          "answerMs"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "servers",
+                    "projects",
+                    "sites"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "number",
+                      "enum": [
+                        503
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "error",
+                    "message"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/numbers/projects": {
+      "get": {
+        "x-users": [
+          "console"
+        ],
+        "x-expect": "While its page is open: a day every minute, a week or a month every 10 minutes.",
+        "x-when-down": "The page says once that the numbers over time do not answer, and shows the rest.",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Point i is from this moment + i × stepSeconds on, for stepSeconds long. The last one is the last that is complete, and every list is equally long."
+                    },
+                    "stepSeconds": {
+                      "type": "integer"
+                    },
+                    "projects": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "server": {
+                            "type": "string"
+                          },
+                          "onList": {
+                            "type": "boolean",
+                            "description": "false for what runs beside the projects of the list, and for one that is gone."
+                          },
+                          "since": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The first moment with a number in the last 30 days, the same for each period. A null before it is no gap. null when there is none."
+                          },
+                          "memoryUsedBytes": {
+                            "type": "array",
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "description": "Of its containers and its database together."
+                          },
+                          "memoryUsedBytesHighest": {
+                            "type": "array",
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "description": "The highest minute."
+                          },
+                          "processor": {
+                            "type": "array",
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "description": "The share of all cores of its server, from 0 to 1."
+                          },
+                          "processorHighest": {
+                            "type": "array",
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "description": "The highest 5 minutes."
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "server",
+                          "onList",
+                          "since",
+                          "memoryUsedBytes",
+                          "memoryUsedBytesHighest",
+                          "processor",
+                          "processorHighest"
+                        ]
+                      },
+                      "description": "Every project on a list, and each other one with a number in the period."
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "stepSeconds",
+                    "projects"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "number",
+                      "enum": [
+                        503
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "error",
+                    "message"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": true,
+            "description": "144 points of 10 minutes, 168 of an hour, or 360 of 2 hours. A month is 30 days.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "day",
+                "week",
+                "month"
+              ],
+              "description": "144 points of 10 minutes, 168 of an hour, or 360 of 2 hours. A month is 30 days."
+            }
+          }
+        ]
+      }
+    },
+    "/api/numbers/servers": {
+      "get": {
+        "x-users": [
+          "console"
+        ],
+        "x-expect": "While its page is open: a day every minute, a week or a month every 10 minutes.",
+        "x-when-down": "The page says once that the numbers over time do not answer, and shows the rest.",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Point i is from this moment + i × stepSeconds on, for stepSeconds long. The last one is the last that is complete, and every list is equally long."
+                    },
+                    "stepSeconds": {
+                      "type": "integer"
+                    },
+                    "servers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "since": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The first moment with a number in the last 30 days, the same for each period. A null before it is no gap. null when there is none."
+                          },
+                          "cores": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The newest in the period."
+                          },
+                          "memoryBytes": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The newest in the period."
+                          },
+                          "diskBytes": {
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The newest in the period."
+                          },
+                          "processor": {
+                            "type": "array",
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "description": "The share of all cores that worked, from 0 to 1. null when nothing was measured."
+                          },
+                          "processorHighest": {
+                            "type": "array",
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "description": "The highest minute."
+                          },
+                          "memoryUsedBytes": {
+                            "type": "array",
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "description": "All memory without what programs can still get."
+                          },
+                          "memoryUsedBytesHighest": {
+                            "type": "array",
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "description": "The highest minute."
+                          },
+                          "diskUsedBytes": {
+                            "type": "array",
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "description": "The size without the free room."
+                          },
+                          "receivedBytesPerSecond": {
+                            "type": "array",
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "description": "Over the network card of the server."
+                          },
+                          "receivedBytesPerSecondHighest": {
+                            "type": "array",
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "description": "The highest minute."
+                          },
+                          "sentBytesPerSecond": {
+                            "type": "array",
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "description": "Over the network card of the server."
+                          },
+                          "sentBytesPerSecondHighest": {
+                            "type": "array",
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "description": "The highest minute."
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "since",
+                          "cores",
+                          "memoryBytes",
+                          "diskBytes",
+                          "processor",
+                          "processorHighest",
+                          "memoryUsedBytes",
+                          "memoryUsedBytesHighest",
+                          "diskUsedBytes",
+                          "receivedBytesPerSecond",
+                          "receivedBytesPerSecondHighest",
+                          "sentBytesPerSecond",
+                          "sentBytesPerSecondHighest"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "stepSeconds",
+                    "servers"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "number",
+                      "enum": [
+                        503
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "error",
+                    "message"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": true,
+            "description": "144 points of 10 minutes, 168 of an hour, or 360 of 2 hours. A month is 30 days.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "day",
+                "week",
+                "month"
+              ],
+              "description": "144 points of 10 minutes, 168 of an hour, or 360 of 2 hours. A month is 30 days."
+            }
+          }
+        ]
+      }
+    },
+    "/api/numbers/sites": {
+      "get": {
+        "x-users": [
+          "console"
+        ],
+        "x-expect": "While its page is open: a day every minute, a week or a month every 10 minutes.",
+        "x-when-down": "The page says once that the numbers over time do not answer, and shows the rest.",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Point i is from this moment + i × stepSeconds on, for stepSeconds long. The last one is the last that is complete, and every list is equally long."
+                    },
+                    "stepSeconds": {
+                      "type": "integer"
+                    },
+                    "sites": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "address": {
+                            "type": "string"
+                          },
+                          "since": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The first moment with a number in the last 30 days, the same for each period. A null before it is no gap. null when there is none."
+                          },
+                          "answerMs": {
+                            "type": "array",
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "description": "How long its answers took, over a new connection. null while it is down, and that is no gap."
+                          }
+                        },
+                        "required": [
+                          "address",
+                          "since",
+                          "answerMs"
+                        ]
+                      },
+                      "description": "Every address of GET /api/sites."
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "stepSeconds",
+                    "sites"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "number",
+                      "enum": [
+                        503
+                      ]
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "statusCode",
+                    "error",
+                    "message"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": true,
+            "description": "144 points of 10 minutes, 168 of an hour, or 360 of 2 hours. A month is 30 days.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "day",
+                "week",
+                "month"
+              ],
+              "description": "144 points of 10 minutes, 168 of an hour, or 360 of 2 hours. A month is 30 days."
+            }
+          }
+        ]
+      }
+    },
+    "/api/runs": {
+      "get": {
+        "x-users": [
+          "console"
+        ],
+        "x-expect": "Asked when the page opens, and every minute.",
+        "x-when-down": "The graphs have no marks, and the rows say that their history did not come.",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "runs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string"
+                          },
+                          "subject": {
+                            "type": "string"
+                          },
+                          "server": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Where its sender runs. null when that is on no server of ours."
+                          },
+                          "time": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "By the clock of the sender, and never later than when pulse heard it."
+                          },
+                          "outcome": {
+                            "type": "string",
+                            "enum": [
+                              "ok",
+                              "failed",
+                              "skipped"
+                            ]
+                          },
+                          "text": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "deployNumber": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Only of a deploy."
+                          },
+                          "databases": {
+                            "anyOf": [
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "additionalProperties": {}
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Only of a night of backups, as GET /api/facts has it."
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "type",
+                          "subject",
+                          "server",
+                          "time",
+                          "outcome",
+                          "text",
+                          "deployNumber",
+                          "databases"
+                        ]
+                      },
+                      "description": "The deploys and the jobs of the last 30 days, the newest first. A job is all that is not about how a server, a container, a site, a certificate or a disk is."
+                    }
+                  },
+                  "required": [
+                    "runs"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sites": {
       "get": {
         "x-users": [

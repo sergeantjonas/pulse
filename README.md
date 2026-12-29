@@ -211,8 +211,34 @@ moment, so a bit of the time is that of the others. A site that is down has none
 has one whose last check failed.
 
 A reader is in the same file as the senders, with the hash of its key, and its key opens either
-the state with the sites and the facts of before, or the numbers. The console reads the first. The numbers
-have no reader yet.
+the state with all that the console asks, or these numbers. Prometheus reads them every minute.
+
+## Numbers over time
+
+Prometheus on `vyoh-argus` keeps the numbers of both servers. Pulse asks it for the graphs of the
+console, at `https://logs.vyoh.gg/read/numbers` with the secret `NUMBERS_KEY`, so the console
+knows nothing of Prometheus. The code is in `src/server/numbers/`.
+
+| Route                                        | What                                                    |
+| -------------------------------------------- | ------------------------------------------------------- |
+| `GET /api/numbers/servers?period=`           | processor, memory, disk and network of each server      |
+| `GET /api/numbers/projects?period=`          | memory and processor of each project, with its database |
+| `GET /api/numbers/sites?period=`             | how fast each site answers                              |
+| `GET /api/numbers/now`                       | the newest of what changes quickly                      |
+| `GET /api/numbers/container?server=…&name=…` | the memory of one container, the last 24 hours          |
+
+- **A period** is a `day` in steps of 10 minutes, a `week` in hours or a `month` in steps of 2
+  hours. All lists are equally long, and their last point is the last step that is complete.
+- **`null` is not measured,** and never zero. Before `since` it is no gap: nobody measured yet.
+- **Without Prometheus** they answer 503. The rest of pulse never waits for it.
+- **An answer is kept for a minute,** that of now for 10 seconds and `since` for 10 minutes.
+  Prometheus gets two questions at a time.
+
+On the laptop every one of them is a 503, because the key there is an example. The tests start a
+real Prometheus with made-up numbers.
+
+`GET /api/runs` gives the deploys and the jobs of the last 30 days, for the marks in those graphs.
+It comes from pulse's own database, so it answers without Prometheus too.
 
 ## Messages
 
