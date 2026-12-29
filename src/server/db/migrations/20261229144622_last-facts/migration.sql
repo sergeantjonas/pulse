@@ -1,0 +1,1 @@
+CREATE INDEX "facts_of_signal" ON "facts" ("source","type","subject",least("time", "received_at"));

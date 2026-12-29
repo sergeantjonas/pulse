@@ -13,6 +13,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import type { Kind } from '../rules/board.ts';
+import { happenedAt } from './happened-at.ts';
 
 // Every table has to be exported from this file: `pnpm verify` reads them here.
 
@@ -57,6 +58,7 @@ export const facts = pgTable(
     // Together they are unique, so the second time that a fact comes in is a conflict.
     primaryKey({ columns: [table.source, table.id] }),
     index('facts_received_at').on(table.receivedAt),
+    index('facts_of_signal').on(table.source, table.type, table.subject, happenedAt(table)),
   ],
 );
 

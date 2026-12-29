@@ -11,6 +11,7 @@ import { type Discord, openChannel } from './messages/discord.ts';
 import { makeTeller, TIME_BETWEEN_TELLS } from './messages/tell.ts';
 import { metrics } from './metrics.ts';
 import { makePinger } from './outside-check.ts';
+import { past } from './past.ts';
 import { repeat } from './repeat.ts';
 import { doRound } from './round.ts';
 import { TIME_BETWEEN_CHECKS, TIME_BETWEEN_PINGS, TIME_BETWEEN_ROUNDS } from './rules/limits.ts';
@@ -52,6 +53,7 @@ export function buildApp({
   });
   const db = openDatabase(app, schema);
   app.register(facts(db, lists, now), { prefix: '/api' });
+  app.register(past(db, lists), { prefix: '/api' });
   app.register(state(db, lists), { prefix: '/api' });
   app.register(metrics(db, lists, now), { prefix: '/api' });
   app.register(status(board, lists, now), { prefix: '/api' });
