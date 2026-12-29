@@ -1,6 +1,15 @@
 import { ruleFor, senderOf } from '../lists.ts';
 import { reportOf } from '../read-data.ts';
-import { CERTIFICATE, DISK, dueOf, momentOf, OWN_SOURCE, SITE, WAY_OUT } from './fact.ts';
+import {
+  CERTIFICATE,
+  COLLECTOR,
+  DISK,
+  dueOf,
+  momentOf,
+  OWN_SOURCE,
+  SITE,
+  WAY_OUT,
+} from './fact.ts';
 import { A_DAY_AND_A_BIT } from './limits.ts';
 import { type Place, placesOfSites } from './places.ts';
 import { after } from './time.ts';
@@ -34,6 +43,7 @@ export const isChecked = ({ name }: Watched) => name.source === OWN_SOURCE && na
 export const isSite = (one: Watched) => isChecked(one) && !one.place?.onlyShowsNetwork;
 export const isCertificate = ({ name }: Watched) => name.type === CERTIFICATE;
 export const isDisk = ({ name }: Watched) => name.type === DISK;
+export const isCollector = ({ name }: Watched) => name.type === COLLECTOR;
 
 type Known = Pick<World, 'lists' | 'signals' | 'awaited'>;
 
@@ -103,7 +113,8 @@ export function watch(known: Known): Watched[] {
     // Without a server too: pulse reads it itself.
     if (signal.type === CERTIFICATE && place) add(signal, { place });
     // Without a server, so nothing changes while that one is silent.
-    if (signal.type === DISK && reports.some(({ subject }) => subject === signal.subject)) {
+    const isOfServer = signal.type === DISK || signal.type === COLLECTOR;
+    if (isOfServer && reports.some(({ subject }) => subject === signal.subject)) {
       add(signal, {});
     }
     // On no server: pulse knows this also while the deployer beside it is silent.

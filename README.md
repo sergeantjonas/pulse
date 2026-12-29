@@ -237,6 +237,12 @@ knows nothing of Prometheus. The code is in `src/server/numbers/`.
 On the laptop every one of them is a 503, because the key there is an example. The tests start a
 real Prometheus with made-up numbers.
 
+**A collector that runs and sends nothing** is a problem of its own. Every 5 minutes pulse looks
+when the newest number of each server was measured. After 15 minutes without one, while that
+server does report, it tells you between 9 and 21 h. While Prometheus does not answer it says
+nothing, and one whose container stopped is told by the deployer. It looks at the numbers only,
+and not at the logs.
+
 `GET /api/runs` gives the deploys and the jobs of the last 30 days, for the marks in those graphs.
 It comes from pulse's own database, so it answers without Prometheus too.
 

@@ -84,6 +84,9 @@ export const firstOf = (metric: string, labels: string[]) =>
 export const lastOf = (metric: string, labels: string[]) =>
   `max ${by(labels)} (timestamp(${metric}))`;
 
+/** The moment of the newest number of each server, also when that is long ago. */
+export const newestOfCollectors = `max ${by(SERVER)} (max_over_time(timestamp(${freeMemory})[1d:1m]))`;
+
 /** A selector of our own making: what is in it can be the name of anything. */
 export const select = (metric: string, labels: Record<string, string>) =>
   `${metric}{${Object.entries(labels)

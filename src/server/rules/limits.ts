@@ -46,6 +46,11 @@ export const TIME_BETWEEN_PINGS = 5 * MINUTE;
 /** How long it may refuse them until that is a problem. */
 export const REFUSED_FOR = HOUR;
 
+/** Every so often pulse looks whether the collectors send their numbers. */
+export const TIME_BETWEEN_LOOKS = 5 * MINUTE;
+/** A collector sends every minute. With nothing newer than this, it is silent. */
+export const NUMBERS_TOO_OLD = 15 * MINUTE;
+
 /** How long the state shows a problem that was over before its message could leave. */
 export const MISSED_FOR = 7 * DAY;
 

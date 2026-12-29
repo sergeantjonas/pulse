@@ -13,6 +13,11 @@ export type Series = {
   /** One for each moment. */
   values: (number | null)[];
 };
+/** One moment only. The step says nothing then, but Prometheus wants one. */
+export function onlyAt(moment: Date): Moments {
+  const at = moment.getTime();
+  return { first: at, last: at, step: SECOND };
+}
 /** Asks one question, and throws when the answer does not come. */
 export type Ask = (question: string, moments: Moments, stop: AbortSignal) => Promise<Series[]>;
 

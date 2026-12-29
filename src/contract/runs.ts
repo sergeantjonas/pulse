@@ -26,7 +26,7 @@ export const runsSchema = z.object({
     )
     .check(
       z.describe(
-        'The deploys and the jobs of the last 30 days, the newest first. A job is all that is not about how a server, a container, a site, a certificate or a disk is.',
+        'The deploys and the jobs of the last 30 days, the newest first. A job is all that is not about how a server, a container, a site, a certificate, a disk or a collector is.',
       ),
     ),
 });

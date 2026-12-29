@@ -10,13 +10,19 @@ import { LISTS, type Lists } from './lists.ts';
 import { type Discord, openChannel } from './messages/discord.ts';
 import { makeTeller, TIME_BETWEEN_TELLS } from './messages/tell.ts';
 import { metrics } from './metrics.ts';
+import { makeCollectorWatch } from './numbers/collectors.ts';
 import { openPrometheus, type Prometheus } from './numbers/prometheus.ts';
 import { numbers } from './numbers/routes.ts';
 import { makePinger } from './outside-check.ts';
 import { past } from './past.ts';
 import { repeat } from './repeat.ts';
 import { doRound } from './round.ts';
-import { TIME_BETWEEN_CHECKS, TIME_BETWEEN_PINGS, TIME_BETWEEN_ROUNDS } from './rules/limits.ts';
+import {
+  TIME_BETWEEN_CHECKS,
+  TIME_BETWEEN_LOOKS,
+  TIME_BETWEEN_PINGS,
+  TIME_BETWEEN_ROUNDS,
+} from './rules/limits.ts';
 import { runs } from './runs.ts';
 import { state } from './state.ts';
 import { makeBoard, type StatusBoard, status } from './status.ts';
@@ -83,6 +89,11 @@ export function buildApp({
       pause: TIME_BETWEEN_TELLS,
     };
     app.register(repeat({ ...work, needsSecrets: true }));
+  }
+  if (hasRounds && ask) {
+    const look = makeCollectorWatch(db, lists, ask);
+    const work = { name: 'looking at the collectors', do: () => look(now()) };
+    app.register(repeat({ ...work, pause: TIME_BETWEEN_LOOKS, needsSecrets: true }));
   }
   if (outsideCheck) {
     const ping = makePinger(db, lists, outsideCheck, app.log);
