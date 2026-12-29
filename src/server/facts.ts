@@ -80,6 +80,15 @@ export const facts = (db: Db, lists: Lists, now: () => Date) => async (app: Serv
   );
 };
 
+/** The rules look for these by the name of the server, and so does the owner. */
+const ABOUT_SERVER: ReadonlySet<Fact['type']> = new Set([
+  'gg.vyoh.server',
+  'gg.vyoh.backups',
+  'gg.vyoh.copies',
+  'gg.vyoh.system-updates',
+  'gg.vyoh.restart',
+]);
+
 /** What the shape of a fact cannot say, because it depends on who sends it. */
 function mayBeSent({ source, type, subject, time, data }: Fact, sender: Sender | undefined): void {
   if (sender?.source !== source) throw refuse(403, `This key is not the one of ${source}.`);
@@ -91,9 +100,7 @@ function mayBeSent({ source, type, subject, time, data }: Fact, sender: Sender |
   if (data.nextBefore !== undefined && new Date(data.nextBefore) <= new Date(time)) {
     throw refuse(400, 'body.data.nextBefore: has to be after body.time.');
   }
-  // The rules look for these by the name of the server.
-  const isAboutServer = type === 'gg.vyoh.server' || type === 'gg.vyoh.backups';
-  if (isAboutServer && subject !== sender.server) {
+  if (ABOUT_SERVER.has(type) && subject !== sender.server) {
     throw refuse(400, `body.subject: ${source} runs on ${sender.server}, and not on ${subject}.`);
   }
   if (!canAllBeKept(data, DEEPEST)) {

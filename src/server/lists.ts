@@ -73,6 +73,19 @@ const backupsOf = (server: string, keyHash: string): Sender => ({
   types: { 'gg.vyoh.backups': { nextBefore: true } },
 });
 
+/** The scripts of a server, which share the program that sends what they found. */
+const scriptsOf = (server: string, keyHash: string, more: Sender['types'] = {}): Sender => ({
+  source: `scripts.${server}`,
+  server,
+  keyHash,
+  // Both come from one look, so when that stays away, one of them says so.
+  types: {
+    'gg.vyoh.system-updates': { nextBefore: true },
+    'gg.vyoh.restart': { nextBefore: false },
+    ...more,
+  },
+});
+
 /** Each program that starts to report adds itself here. Before that, pulse would call it late. */
 export const LISTS: Lists = {
   senders: [
@@ -87,6 +100,16 @@ export const LISTS: Lists = {
       source: 'drill',
       keyHash: 'fb5364abf2ab50d953cb2c1b85121f9b646346e431fe763cd41c59cea57fbc64',
       types: { 'gg.vyoh.drill': { nextBefore: true } },
+    },
+    scriptsOf('vyoh', '3ed97cfcd3c6eeb84d01f27d7fa32a2e58bdb8b34a22e0cd7ee41cd914177b2c'),
+    scriptsOf('vyoh-argus', 'e6845046db0eff2fa99f962103f9fa13d1b956b2fa7141796dc16e307fcb60b3', {
+      'gg.vyoh.copies': { nextBefore: true },
+    }),
+    // `updates.yml` in the platform repo, which runs on GitHub.
+    {
+      source: 'update-bot',
+      keyHash: '4db73c7840908fe837aceb59388a887b5150f20794876e33c19aa9729b50e294',
+      types: { 'gg.vyoh.update-bot': { nextBefore: true } },
     },
   ],
   readers: [

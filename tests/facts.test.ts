@@ -127,6 +127,12 @@ test.each([
     'backups.vyoh',
     400,
   ],
+  [
+    'about another bot',
+    { ...backups(), type: 'gg.vyoh.update-bot', subject: 'elsewhere' },
+    'backups.vyoh',
+    400,
+  ],
   ['of a type that nobody knows', { ...deploy(), type: 'gg.vyoh.nothing' }, 'deployer.vyoh', 400],
   [
     'with a NUL deep inside',

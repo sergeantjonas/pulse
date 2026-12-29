@@ -23,11 +23,20 @@ export const SENDERS: Omit<Sender, 'keyHash'>[] = ['vyoh', 'vyoh-argus'].flatMap
   },
   { source: `backups.${server}`, server, types: { 'gg.vyoh.backups': { nextBefore: true } } },
 ]);
-/** On no server. Only for a test about it, or it would be late in all the others. */
-const DRILL: Omit<Sender, 'keyHash'> = {
-  source: 'drill',
-  types: { 'gg.vyoh.drill': { nextBefore: true } },
-};
+/** Only for a test about them, or they would be late in all the others. */
+const OTHERS: Omit<Sender, 'keyHash'>[] = [
+  { source: 'drill', types: { 'gg.vyoh.drill': { nextBefore: true } } },
+  { source: 'update-bot', types: { 'gg.vyoh.update-bot': { nextBefore: true } } },
+  {
+    source: 'scripts.vyoh-argus',
+    server: 'vyoh-argus',
+    types: {
+      'gg.vyoh.copies': { nextBefore: true },
+      'gg.vyoh.system-updates': { nextBefore: true },
+      'gg.vyoh.restart': { nextBefore: false },
+    },
+  },
+];
 
 type Accepted = z.infer<typeof acceptedSchema>;
 type FactOf<Type extends Fact['type']> = Extract<Fact, { type: Type }>;
@@ -38,10 +47,9 @@ type Change<Type extends Fact['type']> = Partial<Omit<FactOf<Type>, 'data'>> & {
 /** Pulse with a database, senders and a clock of its own. */
 export function makeWorld(change: Partial<Lists> = {}) {
   const keys = new Map(
-    [...[...SENDERS, DRILL].map(({ source }) => source), 'console', 'prometheus'].map((name) => [
-      name,
-      randomBytes(32).toString('base64url'),
-    ]),
+    [...[...SENDERS, ...OTHERS].map(({ source }) => source), 'console', 'prometheus'].map(
+      (name) => [name, randomBytes(32).toString('base64url')],
+    ),
   );
   const keyHash = (name: string) =>
     createHash('sha256')
@@ -90,6 +98,10 @@ export function makeWorld(change: Partial<Lists> = {}) {
       },
       'gg.vyoh.backups': { nextBefore: inFuture(27 * HOUR), databases: [] },
       'gg.vyoh.drill': { nextBefore: inFuture(95 * DAY) },
+      'gg.vyoh.copies': { nextBefore: inFuture(DAY) },
+      'gg.vyoh.system-updates': { nextBefore: inFuture(DAY) },
+      'gg.vyoh.restart': {},
+      'gg.vyoh.update-bot': { nextBefore: inFuture(DAY) },
       'gg.vyoh.container': {},
       'gg.vyoh.deploy': {},
       'gg.vyoh.restore': { dumpedAt: now.toISOString() },
@@ -112,7 +124,15 @@ export function makeWorld(change: Partial<Lists> = {}) {
   return {
     app,
     lists,
-    addDrill: () => lists.senders.push({ ...DRILL, keyHash: keyHash(DRILL.source) }),
+    /** Gives what puts the list back. */
+    addSender: (source: string) => {
+      const { senders } = lists;
+      const added = OTHERS.filter((one) => one.source === source);
+      lists.senders = [...senders, ...added.map((one) => ({ ...one, keyHash: keyHash(source) }))];
+      return () => {
+        lists.senders = senders;
+      };
+    },
     db,
     keys,
     fact,

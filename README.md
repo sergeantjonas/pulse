@@ -80,6 +80,14 @@ curl https://pulse.vyoh.gg/api/facts -H "authorization: Bearer $KEY" --json '{
 **The drill** of the owner's laptop is a sender too, on no server. It sends `gg.vyoh.drill`
 once every 3 months, so its `nextBefore` is 95 days away.
 
+**The scripts** on each server share one key, as `scripts.<server>`, because one program sends
+what they found. They are in `servers/` of the infra repo: the system updates and a restart that
+waits, and on argus also the copies of backups. The two about updates come from one look, so only the
+first says when it comes again.
+
+**The update bot** runs on GitHub, so it is on no server. After each run it sends
+`gg.vyoh.update-bot`, which says when the next planned one has to be heard.
+
 **A new sender** is a pull request here, in [`src/server/lists.ts`](src/server/lists.ts).
 Make its key, keep that at the sender, and put only the hash in the list:
 
@@ -161,7 +169,7 @@ A new type of fact or a new kind of problem does not compile without its rows.
   mention. When it is still open 10 minutes later, a new one with a mention takes its place.
 - **A problem that is over before its message could leave** is not sent.
 - **At 9 in the morning** in Brussels, one reminder names what is still open, and says how
-  many problems have no message.
+  many problems have no message. It leaves out one whose own message still has to come.
 - **The text follows** what the problem is and its newest fact. Of a report, which comes
   every minute, only the first counts. A changed row counts from the next problem on.
 - **What a sender writes** is shown as plain text on one line, and can mention nobody.

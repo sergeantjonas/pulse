@@ -87,6 +87,20 @@ describe('the reminder', () => {
     expect(shows()[2]).toBe('Still open\n- The deploy of hello failed, since 10 Jan 13:00');
   });
 
+  test('names one that Discord refuses for good', async () => {
+    discord.fail(({ content }) =>
+      content.includes('The deploy') && !content.includes('Still open')
+        ? { status: 400 }
+        : undefined,
+    );
+    await failed('gg.vyoh.deploy', 'hello');
+    await run(1);
+    await untilMorning();
+    await run(3);
+
+    expect(shows()).toEqual(['Still open\n- The deploy of hello failed, since 10 Jan 13:00']);
+  });
+
   test('is not sent when all was solved before it could leave', async () => {
     await failed('gg.vyoh.deploy', 'hello');
     await run(1);
