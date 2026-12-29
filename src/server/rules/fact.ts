@@ -4,6 +4,8 @@ import { after, between, earliest } from './time.ts';
 /** What pulse reports itself: one check of one site. */
 export const SITE = 'gg.vyoh.site';
 export const OWN_SOURCE = 'pulse';
+/** What pulse read of the certificate of a site, when that says something new. */
+export const CERTIFICATE = 'gg.vyoh.certificate';
 /** Whether something that tells the owner beside pulse works. */
 export const WAY_OUT = 'gg.vyoh.way-out';
 

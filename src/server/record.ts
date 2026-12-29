@@ -23,70 +23,91 @@ export async function record(
 ): Promise<{ duplicate: boolean; lastRoundAt: Date | null }> {
   return db.transaction(async (tx) => {
     const { lastRoundAt } = await lockSelf(tx);
-    const fact = { ...sent, receivedAt };
-    const written = await tx
-      .insert(facts)
-      .values(fact)
-      .onConflictDoNothing()
-      .returning({ id: facts.id });
-    const { source, type, subject } = fact;
-    if (written.length === 0) {
-      // Who sends its newest one again says that nothing came after it. That counts after
-      // a restore, when pulse cannot know what it lost.
-      if (!isLive(type)) {
-        const isNewest = and(isSignal(fact), eq(signals.factId, fact.id));
-        const known = await tx.update(signals).set({ receivedAt }).where(isNewest).returning();
-        // It stays for as long as it is the newest, or half a year later it would be new.
-        if (known.length > 0) {
-          const isThis = and(eq(facts.source, source), eq(facts.id, fact.id));
-          await tx.update(facts).set({ receivedAt }).where(isThis);
-        }
-      }
-      return { duplicate: true, lastRoundAt };
-    }
-
-    const [before] = await tx.select().from(signals).where(isSignal(fact));
-    // One that waited at its sender can come in after a newer one.
-    if (before && !isLive(type) && momentOf(fact) < momentOf(before))
-      return { duplicate: false, lastRoundAt };
-
-    const { id: factId, ...rest } = fact;
-    const values = { ...rest, factId, ...follow(before, fact) };
-    await tx
-      .insert(signals)
-      .values(values)
-      .onConflictDoUpdate({
-        target: [signals.source, signals.type, signals.subject],
-        set: values,
-      });
-    if (before && isLive(type) && !before.isChange) {
-      await tx.delete(facts).where(and(eq(facts.source, source), eq(facts.id, before.factId)));
-    }
-
-    // A round also does this. Here it is for a sender whose first fact comes before that.
-    if (ruleFor(senderOf(lists, source), type)?.nextBefore) {
-      await tx.insert(awaited).values({ source, type, addedAt: receivedAt }).onConflictDoNothing();
-    }
-    if (!isLive(type) && fact.outcome === 'ok') await tellGood(tx, lists, fact);
-    if (type === 'gg.vyoh.server') {
-      if (before) await noteSilence(tx, subject, before.receivedAt, receivedAt);
-      await keepDatabases(tx, subject, reportOf(fact).databases, receivedAt);
-    }
-    if (type === 'gg.vyoh.backups') {
-      const names = backupsOf(fact).databases.map(({ name }) => name);
-      await noteBackup(tx, subject, names, momentOf(fact));
-    }
-    // Only from the server that pulse runs on: a gap excuses everyone.
-    const isOwnRestore =
-      type === 'gg.vyoh.restore' &&
-      subject === lists.ownProject &&
-      senderOf(lists, source)?.server === lists.ownServer;
-    if (isOwnRestore && !saysFailed(fact)) {
-      const from = earliest(dumpedAt(fact), receivedAt);
-      await addGap(tx, { from, until: receivedAt, reason: 'restored', server: null });
-    }
-    return { duplicate: false, lastRoundAt };
+    return { duplicate: await keep(tx, lists, { ...sent, receivedAt }), lastRoundAt };
   });
+}
+
+/** Keeps facts that a round has to see all at once, or not yet. */
+export async function recordTogether(
+  db: Db,
+  lists: Lists,
+  sent: NewFact[],
+  receivedAt: Date,
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    await lockSelf(tx);
+    for (const fact of sent) await keep(tx, lists, { ...fact, receivedAt });
+  });
+}
+
+/** Says whether it was there already. */
+async function keep(
+  tx: Transaction,
+  lists: Lists,
+  fact: NewFact & { receivedAt: Date },
+): Promise<boolean> {
+  const { receivedAt } = fact;
+  const written = await tx
+    .insert(facts)
+    .values(fact)
+    .onConflictDoNothing()
+    .returning({ id: facts.id });
+  const { source, type, subject } = fact;
+  if (written.length === 0) {
+    // Who sends its newest one again says that nothing came after it. That counts after
+    // a restore, when pulse cannot know what it lost.
+    if (!isLive(type)) {
+      const isNewest = and(isSignal(fact), eq(signals.factId, fact.id));
+      const known = await tx.update(signals).set({ receivedAt }).where(isNewest).returning();
+      // It stays for as long as it is the newest, or half a year later it would be new.
+      if (known.length > 0) {
+        const isThis = and(eq(facts.source, source), eq(facts.id, fact.id));
+        await tx.update(facts).set({ receivedAt }).where(isThis);
+      }
+    }
+    return true;
+  }
+
+  const [before] = await tx.select().from(signals).where(isSignal(fact));
+  // One that waited at its sender can come in after a newer one.
+  if (before && !isLive(type) && momentOf(fact) < momentOf(before)) return false;
+
+  const { id: factId, ...rest } = fact;
+  const values = { ...rest, factId, ...follow(before, fact) };
+  await tx
+    .insert(signals)
+    .values(values)
+    .onConflictDoUpdate({
+      target: [signals.source, signals.type, signals.subject],
+      set: values,
+    });
+  if (before && isLive(type) && !before.isChange) {
+    await tx.delete(facts).where(and(eq(facts.source, source), eq(facts.id, before.factId)));
+  }
+
+  // A round also does this. Here it is for a sender whose first fact comes before that.
+  if (ruleFor(senderOf(lists, source), type)?.nextBefore) {
+    await tx.insert(awaited).values({ source, type, addedAt: receivedAt }).onConflictDoNothing();
+  }
+  if (!isLive(type) && fact.outcome === 'ok') await tellGood(tx, lists, fact);
+  if (type === 'gg.vyoh.server') {
+    if (before) await noteSilence(tx, subject, before.receivedAt, receivedAt);
+    await keepDatabases(tx, subject, reportOf(fact).databases, receivedAt);
+  }
+  if (type === 'gg.vyoh.backups') {
+    const names = backupsOf(fact).databases.map(({ name }) => name);
+    await noteBackup(tx, subject, names, momentOf(fact));
+  }
+  // Only from the server that pulse runs on: a gap excuses everyone.
+  const isOwnRestore =
+    type === 'gg.vyoh.restore' &&
+    subject === lists.ownProject &&
+    senderOf(lists, source)?.server === lists.ownServer;
+  if (isOwnRestore && !saysFailed(fact)) {
+    const from = earliest(dumpedAt(fact), receivedAt);
+    await addGap(tx, { from, until: receivedAt, reason: 'restored', server: null });
+  }
+  return false;
 }
 
 /** Only when the table of messages has one for it. */

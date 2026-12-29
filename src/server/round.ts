@@ -3,6 +3,7 @@ import type { Db, Transaction } from './db/open.ts';
 import { isSignal, readSignals } from './db/read.ts';
 import { awaited, databases, facts, gaps, messages, problems, self, signals } from './db/schema.ts';
 import { addGap } from './gaps.ts';
+import { keepHistory } from './history.ts';
 import { type Lists, ruleFor, senderOf } from './lists.ts';
 import { followMessages } from './messages/follow.ts';
 import { noteWaiting } from './messages/waiting.ts';
@@ -11,6 +12,7 @@ import { endedGaps } from './rules/gaps.ts';
 import { judge, type Verdict } from './rules/judge.ts';
 import { A_DAY_AND_A_BIT, KEPT_FOR } from './rules/limits.ts';
 import { lookOutside } from './rules/network.ts';
+import type { Answers } from './rules/status.ts';
 import { after, HOUR } from './rules/time.ts';
 import { watch } from './rules/watch.ts';
 import { keyOf, type OpenProblem, type World } from './rules/world.ts';
@@ -18,10 +20,10 @@ import { lockSelf } from './self.ts';
 
 /**
  * Works out what is wrong now, and keeps it. All of it in one transaction, in which
- * no fact can come in.
+ * no fact can come in. Gives what there is to show of the sites.
  */
-export async function doRound(db: Db, lists: Lists, now: Date): Promise<void> {
-  await db.transaction(async (tx) => {
+export async function doRound(db: Db, lists: Lists, now: Date): Promise<Answers | undefined> {
+  const [world, verdict] = await db.transaction(async (tx) => {
     const row = await lockSelf(tx);
     await followList(tx, lists, now);
     const world: World = {
@@ -50,7 +52,10 @@ export async function doRound(db: Db, lists: Lists, now: Date): Promise<void> {
       .set({ lastRoundAt: now, cutOffSince: verdict.network.cutOffSince })
       .where(eq(self.id, row.id));
     await forgetOld(tx, world, verdict);
+    return [world, verdict] as const;
   });
+  // Apart, so that a fault in it never keeps a problem from being told.
+  return keepHistory(db, world, verdict);
 }
 
 /** Those that can still excuse something, and a bit more: then a problem about one is solved. */

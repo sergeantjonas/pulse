@@ -120,7 +120,10 @@ First: \`gh run list --workflow updates.yml --repo sergeantjonas/platform\` on t
     await run(1);
     expect(notified()).toEqual(['vyoh-argus does not get its system updates']);
 
-    await run(95);
+    // Until 8:59.
+    await pass(88 * MINUTE);
+    expect(notified()).toHaveLength(1);
+    await run(3);
     expect(shows()).toContain(
       'vyoh-argus has to be restarted\nReason: a new kernel waits for 8 days\nFirst: `sudo reboot` on vyoh-argus, at a moment when it may be away for a minute',
     );
@@ -341,7 +344,7 @@ describe('the table of messages', () => {
 
   test('has only places that pulse can fill in', () => {
     const known = {
-      problem: 'name server sender type reason since opened expected lastGood count',
+      problem: 'name server sender type reason since opened expected expires lastGood count',
       reminder: 'list silent count title since',
       solved: 'duration title whole',
       gone: 'duration title whole',

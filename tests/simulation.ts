@@ -1,11 +1,13 @@
 import { and, asc, inArray } from 'drizzle-orm';
 import type { State } from '../src/contract/state.ts';
+import { type Status, statusSchema } from '../src/contract/status.ts';
 import * as tables from '../src/server/db/schema.ts';
 import type { Lists } from '../src/server/lists.ts';
 import { record } from '../src/server/record.ts';
 import { doRound } from '../src/server/round.ts';
-import { OWN_SOURCE, SITE } from '../src/server/rules/fact.ts';
-import { MINUTE, SECOND } from '../src/server/rules/time.ts';
+import { hasToBeRenewed } from '../src/server/rules/certificates.ts';
+import { CERTIFICATE, OWN_SOURCE, SITE } from '../src/server/rules/fact.ts';
+import { DAY, MINUTE, SECOND } from '../src/server/rules/time.ts';
 import { makeWorld } from './world.ts';
 
 const STEP = 30 * SECOND;
@@ -17,6 +19,8 @@ const healthy = () => ({
   /** Sites that do not answer. */
   failing: new Set<string>(),
   isChecking: true,
+  /** For whom a project is. Left out, its deployer does not say it. */
+  audience: { hello: 'users', notes: 'me', pulse: 'users' } as Record<string, string>,
   projects: {
     vyoh: ['hello', 'notes'],
     'vyoh-argus': ['pulse', 'console'],
@@ -36,7 +40,7 @@ export function makeSimulation(change: Partial<Lists> = {}) {
     { address: 'elsewhere.example' },
   ];
   const world = makeWorld({ sites, ...change });
-  const { app, db, lists, fact, send, wait, now, keys } = world;
+  const { app, board, db, lists, fact, send, wait, now, keys } = world;
   let out = healthy();
 
   const report = (server: string) =>
@@ -45,6 +49,7 @@ export function makeSimulation(change: Partial<Lists> = {}) {
         projects: (out.projects[server] ?? []).map((name) => ({
           name,
           address: `${name}.vyoh.gg`,
+          ...(out.audience[name] && { audience: out.audience[name] }),
           live: { deployNumber: 1, commit: 'abc' },
         })),
         containers: (out.containers[server] ?? []).map((name) => ({ name })),
@@ -82,9 +87,32 @@ export function makeSimulation(change: Partial<Lists> = {}) {
     }
   }
 
+  /** What a check read of the certificate of a site, with this part of its time left. */
+  async function certify(address: string, serial: string, left: number) {
+    checks += 1;
+    const time = 90 * DAY;
+    const expires = now().getTime() + left * time;
+    const data = {
+      serial,
+      issued: new Date(expires - time).toISOString(),
+      expires: new Date(expires).toISOString(),
+    };
+    const isOld = hasToBeRenewed(data, now());
+    const outcome = isOld ? 'failed' : 'ok';
+    const name = { source: OWN_SOURCE, type: CERTIFICATE, subject: address };
+    const said = {
+      time: now(),
+      nextBefore: null,
+      text: isOld ? 'old' : null,
+      outcome,
+      data,
+    } as const;
+    await record(db as never, lists, { ...name, id: `check-${checks}`, ...said }, now());
+  }
+
   let afterRound = async () => {};
   async function round() {
-    await doRound(db as never, lists, now());
+    board.show(await doRound(db as never, lists, now()));
     await afterRound();
   }
 
@@ -100,13 +128,24 @@ export function makeSimulation(change: Partial<Lists> = {}) {
     return response.json();
   };
 
+  const ask = async (url: string, headers = {}): Promise<Status> => {
+    const response = await app.inject({ method: 'GET', url, headers });
+    if (response.statusCode !== 200) throw new Error(response.body);
+    return statusSchema.parse(response.json());
+  };
+
   return {
     ...world,
+    /** What everyone sees of the sites. */
+    status: () => ask('/api/status'),
+    /** What the console sees of them. */
+    sites: () => ask('/api/sites', { authorization: `Bearer ${keys.get('console')}` }),
     /** Changes what is out there. */
     get out() {
       return out;
     },
     round,
+    certify,
     /** Does this after every round. */
     afterRound: (next: () => Promise<void>) => {
       afterRound = next;
@@ -124,7 +163,7 @@ export function makeSimulation(change: Partial<Lists> = {}) {
     /** Pulse runs all this time and nothing else happens. Only its end is played. */
     async pass(ms: number) {
       wait(ms - STEP);
-      await db.update(tables.self).set({ lastRoundAt: now() });
+      await db.update(tables.self).set({ lastRoundAt: now(), checkedAt: now() });
       // What works has reported every minute until now.
       const { signals } = tables;
       const alive = [...out.reporting].map((server) => `deployer.${server}`);

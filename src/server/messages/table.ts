@@ -1,6 +1,6 @@
 import type { FactType } from '../../contract/fact.ts';
 import type { OwnKind } from '../rules/board.ts';
-import type { SITE } from '../rules/fact.ts';
+import type { CERTIFICATE, SITE } from '../rules/fact.ts';
 
 /** From the first hour on, and before the last one. By the clock of Brussels. */
 export type Hours = { from: number; until: number };
@@ -23,7 +23,7 @@ export type Reminder = Row & { hours: Hours; item: string; rest: string };
 
 // A server reports every minute, so a good report is no news.
 type Told = Exclude<FactType, 'gg.vyoh.server'>;
-export type GoodRow = `${Told} good`;
+export type GoodRow = `${Told | typeof CERTIFICATE} good`;
 export type ProblemRow =
   | `${Told} ${'failed' | 'late'}`
   | `${'gg.vyoh.server' | typeof SITE} failed`
@@ -237,6 +237,13 @@ export const MESSAGES: Table = {
     send: 'mention',
     title: 'Pulse does not check the sites any more',
     text: 'Since {since}.\nFirst: `docker logs --tail 50 pulse-app-1` on {server}',
+  },
+  'gg.vyoh.certificate good': { send: 'no', title: 'The certificate of {name} is fine' },
+  'certificate-runs-out': {
+    send: 'mention',
+    hours: BY_DAY,
+    title: 'The certificate of {name} was not renewed',
+    text: 'It runs out on {expires}. Sites that use it: {count}.\nFirst: `sudo certbot renew`[ on {server}]',
   },
   'database-without-backup': {
     send: 'mention',

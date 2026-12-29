@@ -10,6 +10,7 @@ export type OwnKind =
   | 'nothing-arrives'
   | 'cut-off'
   | 'checks-late'
+  | 'certificate-runs-out'
   | 'database-without-backup'
   | 'pulse-was-away'
   | 'pulse-was-cut-off'

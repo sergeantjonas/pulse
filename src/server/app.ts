@@ -3,6 +3,7 @@ import { openDatabase } from '@vyoh/server/database';
 import { en } from 'zod/locales';
 import * as z from 'zod/mini';
 import pkg from '../../package.json' with { type: 'json' };
+import { makeChecker } from './check-sites.ts';
 import * as schema from './db/schema.ts';
 import { facts } from './facts.ts';
 import { LISTS, type Lists } from './lists.ts';
@@ -12,8 +13,9 @@ import { metrics } from './metrics.ts';
 import { makePinger } from './outside-check.ts';
 import { repeat } from './repeat.ts';
 import { doRound } from './round.ts';
-import { TIME_BETWEEN_PINGS, TIME_BETWEEN_ROUNDS } from './rules/limits.ts';
+import { TIME_BETWEEN_CHECKS, TIME_BETWEEN_PINGS, TIME_BETWEEN_ROUNDS } from './rules/limits.ts';
 import { state } from './state.ts';
+import { makeBoard, type StatusBoard, status } from './status.ts';
 
 // zod/mini has no texts of its own: without these, a refused request only
 // hears "Invalid input".
@@ -26,6 +28,8 @@ type PulseOptions = AppOptions & {
   now?: () => Date;
   /** Only where the server really runs. A test does its own rounds. */
   hasRounds?: boolean;
+  /** What the last round found to show of the sites. */
+  board?: StatusBoard;
   /** Without it, pulse tells nobody what it finds. */
   discord?: Discord;
   /** The address of the check at healthchecks.io that mails when pulse cannot tell anything. */
@@ -36,6 +40,7 @@ export function buildApp({
   lists = LISTS,
   now = () => new Date(),
   hasRounds = false,
+  board = makeBoard(),
   discord,
   outsideCheck,
   ...options
@@ -49,9 +54,13 @@ export function buildApp({
   app.register(facts(db, lists, now), { prefix: '/api' });
   app.register(state(db, lists), { prefix: '/api' });
   app.register(metrics(db, lists, now), { prefix: '/api' });
+  app.register(status(board, lists, now), { prefix: '/api' });
   if (hasRounds) {
-    const round = () => doRound(db, lists, now());
+    const round = async () => board.show(await doRound(db, lists, now()));
     app.register(repeat({ name: 'a round', do: round, pause: TIME_BETWEEN_ROUNDS }));
+    const check = makeChecker(db, lists, now);
+    const work = { name: 'checking the sites', do: check, pause: TIME_BETWEEN_CHECKS };
+    app.register(repeat({ ...work, isSteady: true, needsSecrets: true }));
   }
   if (discord) {
     // Beside the rounds and not in them. With a Discord that is slow, a round would come

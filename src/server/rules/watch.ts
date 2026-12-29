@@ -1,7 +1,8 @@
-import { type Lists, ruleFor, senderOf } from '../lists.ts';
+import { ruleFor, senderOf } from '../lists.ts';
 import { reportOf } from '../read-data.ts';
-import { dueOf, momentOf, OWN_SOURCE, SITE, WAY_OUT } from './fact.ts';
+import { CERTIFICATE, dueOf, momentOf, OWN_SOURCE, SITE, WAY_OUT } from './fact.ts';
 import { A_DAY_AND_A_BIT } from './limits.ts';
+import { type Place, placesOfSites } from './places.ts';
 import { after } from './time.ts';
 import { keyOf, type Signal, type SignalName, type World } from './world.ts';
 
@@ -13,6 +14,8 @@ export type Watched = {
   server: string | undefined;
   project: string | undefined;
   group: string | undefined;
+  /** Of a site and of its certificate. */
+  place: Place | undefined;
   /** Its newest fact, with what the last round thought of it. Null when nothing was heard yet. */
   signal: Signal | null;
   /** What the last round thought. */
@@ -22,16 +25,19 @@ export type Watched = {
   due: Date | null;
 };
 
-type Place = { server?: string | undefined; project?: string; group?: string | undefined };
+type Where = { server?: string | undefined; project?: string; place?: Place };
 
 export const isReport = ({ name }: Watched) => name.type === 'gg.vyoh.server';
-export const isSite = ({ name }: Watched) => name.source === OWN_SOURCE && name.type === SITE;
+/** Every address that pulse checks. */
+export const isChecked = ({ name }: Watched) => name.source === OWN_SOURCE && name.type === SITE;
+/** One of ours, so not one that only shows whether there is a network. */
+export const isSite = (one: Watched) => isChecked(one) && !one.place?.onlyShowsNetwork;
+export const isCertificate = ({ name }: Watched) => name.type === CERTIFICATE;
 
-/**
- * Everything that counts now. What belonged to a project that left the list, to a
- * container that is gone or to a sender that stopped for good, does not.
- */
-export function watch({ lists, signals, awaited }: Pick<World, 'lists' | 'signals' | 'awaited'>) {
+type Known = Pick<World, 'lists' | 'signals' | 'awaited'>;
+
+/** What of the signals is from who may send it, and the reports among those. */
+function readListed({ lists, signals, awaited }: Known) {
   // What need not come on time has no moment of its own, so there it is that of its sender.
   const addedAt = (source: string, type: string) => {
     const its = awaited.filter((one) => one.source === source);
@@ -50,10 +56,25 @@ export function watch({ lists, signals, awaited }: Pick<World, 'lists' | 'signal
   const reports = listed
     .filter(({ type }) => type === 'gg.vyoh.server')
     .sort((one, other) => lives(one) - lives(other) || (one.subject < other.subject ? -1 : 1));
+  return { listed, reports };
+}
+
+/** Every address that has to be checked now. */
+export const placesToCheck = (known: Known): Place[] => [
+  ...placesOfSites(known.lists, readListed(known).reports).values(),
+];
+
+/**
+ * Everything that counts now. What belonged to a project that left the list, to a
+ * container that is gone or to a sender that stopped for good, does not.
+ */
+export function watch(known: Known): Watched[] {
+  const { lists, signals, awaited } = known;
+  const { listed, reports } = readListed(known);
   const sites = placesOfSites(lists, reports);
 
   const watched: Watched[] = [];
-  const add = (signal: Signal, place: Place) => {
+  const add = (signal: Signal, where: Where) => {
     const { source, type, subject, state, since, why } = signal;
     const name = { source, type, subject };
     watched.push({
@@ -62,15 +83,24 @@ export function watch({ lists, signals, awaited }: Pick<World, 'lists' | 'signal
       signal,
       addedAt: null,
       due: dueOf(signal),
-      server: place.server,
-      project: place.project,
-      group: place.group,
+      server: where.server,
+      project: where.project,
+      group: where.place?.group,
+      place: where.place,
       before: { state, since, why },
     });
   };
   for (const signal of signals.filter(({ source }) => source === OWN_SOURCE)) {
     const place = sites.get(signal.subject);
-    if (signal.type === SITE && place) add(signal, place);
+    if (signal.type === SITE && place) {
+      add(signal, {
+        server: place.server,
+        ...(place.project && { project: place.project }),
+        place,
+      });
+    }
+    // Without a server too: pulse reads it itself.
+    if (signal.type === CERTIFICATE && place) add(signal, { place });
     // On no server: pulse knows this also while the deployer beside it is silent.
     if (signal.type === WAY_OUT) add(signal, {});
   }
@@ -95,28 +125,11 @@ export function watch({ lists, signals, awaited }: Pick<World, 'lists' | 'signal
       server: sender?.server,
       project: undefined,
       group: undefined,
+      place: undefined,
       before: { state, since, why },
     });
   }
   return watched;
-}
-
-/** Pulse follows only our own addresses in a report, as the certificate does. */
-const OWN_ADDRESS = /^(?:[a-z0-9-]+\.)?vyoh\.gg$/;
-
-/** Every site that pulse checks: those on its own list, and the projects that are live. */
-function placesOfSites(lists: Lists, reports: Signal[]): Map<string, Place> {
-  const places = new Map<string, Place>(
-    lists.sites.map(({ address, server, group }) => [address, { server, group }]),
-  );
-  for (const report of reports) {
-    for (const { name, address, live } of reportOf(report).projects) {
-      if (live === null || !OWN_ADDRESS.test(address)) continue;
-      const known = places.get(address);
-      places.set(address, { ...known, server: report.subject, project: name });
-    }
-  }
-  return places;
 }
 
 function projectOf({ type, subject }: Signal): { project?: string } {
