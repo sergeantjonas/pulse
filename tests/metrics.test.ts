@@ -1,5 +1,7 @@
 import { afterAll, beforeEach, expect, test } from 'vitest';
 import { buildApp } from '../src/server/app.ts';
+import { type NewFact, recordTogether } from '../src/server/record.ts';
+import { OWN_SOURCE, SITE } from '../src/server/rules/fact.ts';
 import { MINUTE } from '../src/server/rules/time.ts';
 import { makeSimulation } from './simulation.ts';
 
@@ -67,6 +69,50 @@ test('gives none of a server that is silent', async () => {
     'vyoh_server_disk_free_bytes{server="vyoh-argus"} 1',
     'vyoh_server_disk_bytes{server="vyoh-argus"} 2',
   ]);
+});
+
+test('gives how fast each site answers, and nothing for one that is down', async () => {
+  const check = (subject: string, change: Partial<NewFact> = {}): NewFact => ({
+    source: OWN_SOURCE,
+    id: `${subject} ${world.now().toISOString()}`,
+    type: SITE,
+    subject,
+    time: world.now(),
+    nextBefore: new Date(world.now().getTime() + 3 * MINUTE),
+    outcome: 'ok',
+    text: null,
+    data: { status: 200, answerMs: 123 },
+    ...change,
+  });
+  const sites = [
+    { address: 'fast.example' },
+    { address: 'down.example' },
+    { address: 'network.example', onlyShowsNetwork: true },
+  ];
+  const lists = { ...world.lists, sites };
+  const other = buildApp({ logger: false, lists, now: world.now });
+  const keep = (...checks: NewFact[]) =>
+    recordTogether(world.db as never, lists, checks, world.now());
+  const answers = async () =>
+    (await ask(keys.get('prometheus'), other)).body
+      .split('\n')
+      .filter((line) => line.startsWith('vyoh_site'));
+
+  await keep(check('fast.example'), check('down.example'), check('network.example'));
+  expect(await answers()).toEqual([
+    'vyoh_site_answer_seconds{address="down.example"} 0.123',
+    'vyoh_site_answer_seconds{address="fast.example"} 0.123',
+  ]);
+
+  wait(MINUTE);
+  const failed = { outcome: 'failed', text: 'it answered 500', data: { status: 500 } } as const;
+  await keep(check('fast.example'), check('down.example', failed));
+  expect(await answers()).toEqual(['vyoh_site_answer_seconds{address="fast.example"} 0.123']);
+
+  // Without new checks, the last number is old.
+  wait(4 * MINUTE);
+  expect(await answers()).toEqual([]);
+  await other.close();
 });
 
 test('gives none of a sender that left the list', async () => {

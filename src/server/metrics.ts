@@ -4,14 +4,14 @@ import type { Db } from './db/open.ts';
 import { readSignals } from './db/read.ts';
 import { checkHashes, whoAsks } from './keys.ts';
 import { type Lists, readersOf } from './lists.ts';
-import { reportOf } from './read-data.ts';
+import { answerMsOf, reportOf } from './read-data.ts';
 import { isOverdue } from './rules/network.ts';
-import { isReport, watch } from './rules/watch.ts';
+import { isReport, isSite, watch } from './rules/watch.ts';
 import type { Signal } from './rules/world.ts';
 
 /**
- * The numbers of the newest reports, for Prometheus, in the form that it reads. A server
- * that is silent has none, so that an old number does not look like a new one.
+ * The numbers of the newest reports and checks, for Prometheus, in the form that it reads.
+ * What is late has none, so that an old number does not look like a new one.
  */
 export const metrics = (db: Db, lists: Lists, now: () => Date) => async (app: Server) => {
   checkHashes(lists.readers);
@@ -27,11 +27,11 @@ export const metrics = (db: Db, lists: Lists, now: () => Date) => async (app: Se
     },
     async (_request, reply) => {
       const read = await db.transaction(readSignals, { accessMode: 'read only' });
-      const reports = watch({ lists, ...read })
-        .filter((one) => isReport(one) && !isOverdue(one, now()))
-        .flatMap(({ signal }) => signal ?? []);
+      const heard = watch({ lists, ...read }).filter((one) => !isOverdue(one, now()));
+      const reports = heard.filter(isReport).flatMap(({ signal }) => signal ?? []);
+      const checks = heard.filter(isSite).flatMap(({ signal }) => signal ?? []);
       reply.header('cache-control', 'no-store');
-      return reply.type('text/plain; version=0.0.4; charset=utf-8').send(write(reports));
+      return reply.type('text/plain; version=0.0.4; charset=utf-8').send(write(reports, checks));
     },
   );
 };
@@ -39,7 +39,7 @@ export const metrics = (db: Db, lists: Lists, now: () => Date) => async (app: Se
 type Sample = { labels: Record<string, string>; value: number | undefined };
 type Metric = { name: string; type: 'gauge' | 'counter'; help: string; samples: Sample[] };
 
-function write(reports: Signal[]): string {
+function write(reports: Signal[], checks: Signal[]): string {
   // The labels last: a report can have any field, also one with that name.
   const servers = reports.map((report) => ({
     ...reportOf(report),
@@ -104,6 +104,15 @@ function write(reports: Signal[]): string {
       type: 'counter',
       help: 'How often Docker started it again.',
       samples: ofContainers(({ restarts }) => restarts),
+    },
+    {
+      name: 'vyoh_site_answer_seconds',
+      type: 'gauge',
+      help: 'How long the last check of a site waited for its answer, over a new connection. A redirect counts as one. A site that did not answer well has none.',
+      samples: checks.map((check) => {
+        const ms = answerMsOf(check);
+        return { labels: { address: check.subject }, value: ms === undefined ? ms : ms / 1000 };
+      }),
     },
   ];
   return all.map(writeOne).join('');

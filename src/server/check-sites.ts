@@ -34,6 +34,8 @@ type Look = {
   /** Why it is not good. */
   reason: string | undefined;
   status: number | undefined;
+  /** From the start of the visit until the first of the answer. Only of a good one. */
+  answerMs: number | undefined;
   certificate: Certificate | undefined;
 };
 
@@ -56,7 +58,7 @@ export const makeChecker =
     await recordTogether(db, lists, facts, at);
   };
 
-function factOf({ place: { address }, reason, status }: Look, at: Date): NewFact {
+function factOf({ place: { address }, reason, status, answerMs }: Look, at: Date): NewFact {
   return {
     source: OWN_SOURCE,
     id: `site/${address}/${at.toISOString()}`,
@@ -66,7 +68,10 @@ function factOf({ place: { address }, reason, status }: Look, at: Date): NewFact
     outcome: reason === undefined ? 'ok' : 'failed',
     text: reason ?? null,
     nextBefore: after(at, NEXT_CHECK_WITHIN),
-    data: status === undefined ? {} : { status },
+    data: {
+      ...(status !== undefined && { status }),
+      ...(answerMs !== undefined && { answerMs }),
+    },
   };
 }
 
@@ -110,6 +115,7 @@ function look(place: Place, { patience = PATIENCE_WITH_SITES, over }: Way): Prom
   const { address, path = '/', expected = GOOD } = place;
   const { promise, resolve } = Promise.withResolvers<Look>();
   const signal = AbortSignal.timeout(patience);
+  const began = performance.now();
   const visit = request({
     host: address,
     servername: address,
@@ -122,10 +128,13 @@ function look(place: Place, { patience = PATIENCE_WITH_SITES, over }: Way): Prom
     ...over,
   });
   visit.on('response', (response) => {
+    const took = Math.round((performance.now() - began) * 10) / 10;
     const { statusCode: status = 0, socket } = response;
     const read = (socket as TLSSocket).getPeerX509Certificate();
     const reason = expected.includes(status) ? undefined : `it answered ${status}`;
-    resolve({ place, reason, status, certificate: read && describe(read) });
+    // The time of a page that says what is wrong tells nothing about the site.
+    const answerMs = reason === undefined ? took : undefined;
+    resolve({ place, reason, status, answerMs, certificate: read && describe(read) });
     // The rest of the page says nothing more.
     response.destroy();
   });
@@ -136,6 +145,7 @@ function look(place: Place, { patience = PATIENCE_WITH_SITES, over }: Way): Prom
       place,
       reason: `it gave no answer ${why}`,
       status: undefined,
+      answerMs: undefined,
       certificate: undefined,
     });
   });
