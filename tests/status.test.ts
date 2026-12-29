@@ -73,6 +73,8 @@ test('answers everyone, with nothing that says why', async () => {
   });
   const answer: Status = response.json();
   check(answer);
+  const fields = ['name', 'address', 'group', 'state', 'since', 'watchedFrom', 'outages'];
+  for (const one of answer.sites) expect(Object.keys(one)).toEqual(fields);
   expect(answer).toEqual({
     now: now().toISOString(),
     checkedAt: now().toISOString(),
@@ -425,14 +427,15 @@ test('answers 503 until the first check', async () => {
   expect(response.json()).toMatchObject({ statusCode: 503 });
 });
 
-test('a site elsewhere that is down is no problem, and in no answer', async () => {
+test('a site elsewhere that is down is no problem, and only the state has it', async () => {
   down('network.example');
   await run(10);
 
   expect(await world.problems()).toEqual([]);
-  expect((await world.state()).signals.map(({ subject }) => subject)).not.toContain(
-    'network.example',
-  );
+  expect(await world.signal('site', 'network.example')).toMatchObject({ state: 'failed' });
+  for (const { sites } of [await status(), await world.sites()]) {
+    expect(sites.map(({ name }) => name)).not.toContain('network.example');
+  }
 });
 
 test('a server that is down is not a pulse that is cut off, while a site elsewhere answers', async () => {

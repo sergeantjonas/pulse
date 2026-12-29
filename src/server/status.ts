@@ -29,6 +29,7 @@ export const status =
     function answer(which: keyof Answers, reply: FastifyReply) {
       // A copy would have an old `now`.
       reply.header('cache-control', 'no-store').type('application/json; charset=utf-8');
+      // As text it passes by the schema, which would leave out a field that it does not have.
       const text = board.read(which, now());
       if (text !== undefined) return reply.send(text);
       const message = 'Pulse has not checked any site yet.';

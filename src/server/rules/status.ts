@@ -106,11 +106,28 @@ function together(name: string, lines: [Line, ...Line[]] | Line[], holes: Span[]
   return { ...common, state: isDown ? 'down' : 'unknown', since };
 }
 
-function write({ since, watchedFrom, outages, ...line }: Line): Status['sites'][number] {
+/** Field by field: nothing else checks what everyone gets to read. */
+function write({
+  name,
+  address,
+  group,
+  state,
+  since,
+  watchedFrom,
+  outages,
+}: Line): Status['sites'][number] {
   const kept = outages.slice(-MOST_OUTAGES);
   // What was before the oldest that is left out is not known to whoever reads this.
   const from = kept.length < outages.length ? (kept[0]?.from ?? watchedFrom) : watchedFrom;
-  return { ...line, since: iso(since), watchedFrom: iso(from), outages: kept.map(writeSpan) };
+  return {
+    name,
+    address,
+    group,
+    state,
+    since: iso(since),
+    watchedFrom: iso(from),
+    outages: kept.map(writeSpan),
+  };
 }
 
 const iso = (moment: number) => new Date(moment).toISOString();

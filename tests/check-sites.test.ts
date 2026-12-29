@@ -190,6 +190,8 @@ describe('a certificate', () => {
   test('that several sites have is one problem, until it is renewed', async () => {
     inDays(60);
     expect(await look()).toEqual([]);
+    // Good news is no message.
+    expect(await db.select().from(messages)).toEqual([]);
     inDays(68);
     expect(await look()).toEqual([['certificate-runs-out', 'a.example', 2]]);
 

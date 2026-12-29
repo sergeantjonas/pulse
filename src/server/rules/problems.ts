@@ -251,9 +251,14 @@ function findGapProblems({ watched, states, board, world, isOpen }: Context) {
     if (reason === 'server-silent' || !isLong(gap)) continue;
     const key = `gap ${gap.id}`;
     board.known.add(key);
-    // Without what comes every minute, and what was wrong before: that is a problem already.
+    // Without what comes every minute, a certificate, which pulse soon reads again, and what
+    // was wrong before: that is a problem already.
     const parts = watched.filter(
-      (one) => states.of(one).gap?.id === gap.id && !isLive(one.name.type) && !isOpen(one.key),
+      (one) =>
+        states.of(one).gap?.id === gap.id &&
+        !isLive(one.name.type) &&
+        !isCertificate(one) &&
+        !isOpen(one.key),
     );
     const canCatchUp = world.now <= after(gap.until, CATCH_UP);
     // Also when nothing is late: until then, that is not known.

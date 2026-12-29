@@ -395,6 +395,42 @@ describe('when pulse is cut off', () => {
   });
 });
 
+describe('a certificate that was not renewed', () => {
+  const certify = async (serial: string, left: number) => {
+    for (const address of VYOH) await world.certify(address, serial, left);
+  };
+
+  test('is one problem for its sites, and solved with the next one', async () => {
+    await certify('one', 0.26);
+    await run(1);
+    expect(await history()).toEqual([]);
+    await certify('one', 0.24);
+    await run(1);
+    expect(await partsOf('certificate-runs-out')).toEqual(VYOH);
+
+    // One site has the new one already.
+    await world.certify('hello.vyoh.gg', 'two', 1);
+    await run(1);
+    expect(await partsOf('certificate-runs-out')).toEqual(['notes.vyoh.gg']);
+    await certify('two', 1);
+    await run(1);
+    expect(await history()).toEqual(['certificate-runs-out notes.vyoh.gg (solved)']);
+  });
+
+  test('stays a problem while a restore leaves nobody sure of it', async () => {
+    await certify('one', 0.1);
+    await run(5);
+    await send(
+      fact('deployer.vyoh-argus', 'gg.vyoh.restore', 'pulse', {
+        data: { dumpedAt: world.inFuture(-MINUTE) },
+      }),
+    );
+    await run(5);
+    expect(await signal('certificate', 'hello.vyoh.gg')).toMatchObject({ state: 'unknown' });
+    expect(await problems()).toContain('certificate-runs-out hello.vyoh.gg');
+  });
+});
+
 test('checks that no longer happen are one problem', async () => {
   world.out.isChecking = false;
   await run(6);

@@ -152,7 +152,7 @@ also reads the certificate then. Three failed checks in a row are an outage.
   path and its good answers. Take a path that the program itself answers: for a site behind
   nginx, "/" can be a redirect of nginx that also works while the program is down.
 - **Three sites that are not ours** only show whether pulse has a network. Nobody is told when
-  one is down, and no answer has them.
+  one is down. Only the state shows them.
 - **`GET /api/status`** is open for everyone, for the page `status.vyoh.gg`. It has the projects
   with the audience `users` and the sites of the list. `page` in the lists says which it leaves
   out, and `page` of a site gives it another name or group. Sites with the same name are one

@@ -5,8 +5,9 @@ import * as tables from '../src/server/db/schema.ts';
 import type { Lists } from '../src/server/lists.ts';
 import { record } from '../src/server/record.ts';
 import { doRound } from '../src/server/round.ts';
-import { OWN_SOURCE, SITE } from '../src/server/rules/fact.ts';
-import { MINUTE, SECOND } from '../src/server/rules/time.ts';
+import { hasToBeRenewed } from '../src/server/rules/certificates.ts';
+import { CERTIFICATE, OWN_SOURCE, SITE } from '../src/server/rules/fact.ts';
+import { DAY, MINUTE, SECOND } from '../src/server/rules/time.ts';
 import { makeWorld } from './world.ts';
 
 const STEP = 30 * SECOND;
@@ -86,6 +87,29 @@ export function makeSimulation(change: Partial<Lists> = {}) {
     }
   }
 
+  /** What a check read of the certificate of a site, with this part of its time left. */
+  async function certify(address: string, serial: string, left: number) {
+    checks += 1;
+    const time = 90 * DAY;
+    const expires = now().getTime() + left * time;
+    const data = {
+      serial,
+      issued: new Date(expires - time).toISOString(),
+      expires: new Date(expires).toISOString(),
+    };
+    const isOld = hasToBeRenewed(data, now());
+    const outcome = isOld ? 'failed' : 'ok';
+    const name = { source: OWN_SOURCE, type: CERTIFICATE, subject: address };
+    const said = {
+      time: now(),
+      nextBefore: null,
+      text: isOld ? 'old' : null,
+      outcome,
+      data,
+    } as const;
+    await record(db as never, lists, { ...name, id: `check-${checks}`, ...said }, now());
+  }
+
   let afterRound = async () => {};
   async function round() {
     board.show(await doRound(db as never, lists, now()));
@@ -121,6 +145,7 @@ export function makeSimulation(change: Partial<Lists> = {}) {
       return out;
     },
     round,
+    certify,
     /** Does this after every round. */
     afterRound: (next: () => Promise<void>) => {
       afterRound = next;

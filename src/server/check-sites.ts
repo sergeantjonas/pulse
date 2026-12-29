@@ -1,5 +1,7 @@
 import type { X509Certificate } from 'node:crypto';
+import { Resolver } from 'node:dns/promises';
 import { type RequestOptions, request } from 'node:https';
+import type { LookupFunction } from 'node:net';
 import type { TLSSocket } from 'node:tls';
 import type { Db } from './db/open.ts';
 import { readSignals } from './db/read.ts';
@@ -7,6 +9,7 @@ import type { Lists } from './lists.ts';
 import { type NewFact, recordTogether } from './record.ts';
 import { type Certificate, certificateOf, hasToBeRenewed } from './rules/certificates.ts';
 import { CERTIFICATE, OWN_SOURCE, SITE } from './rules/fact.ts';
+import { nameOf } from './rules/gaps.ts';
 import { CERTIFICATE_AGAIN, NEXT_CHECK_WITHIN, PATIENCE_WITH_SITES } from './rules/limits.ts';
 import type { Place } from './rules/places.ts';
 import { after, between, SECOND } from './rules/time.ts';
@@ -15,6 +18,32 @@ import type { Signal } from './rules/world.ts';
 
 /** The answer that is expected of a site, unless the list says something else. */
 const GOOD = [200, 301, 302];
+
+// Not the lookup of Node: that keeps one of a few threads until the DNS answers, also
+// when the visit was given up. The connections to the database need those too.
+const resolver = new Resolver({ timeout: 3 * SECOND, tries: 2 });
+const lookup: LookupFunction = (host, { all }, done) => {
+  const find = async () => {
+    const [four, six] = await Promise.allSettled([
+      resolver.resolve4(host),
+      resolver.resolve6(host),
+    ]);
+    const found = [
+      ...(four.status === 'fulfilled' ? four.value : []).map((address) => ({ address, family: 4 })),
+      ...(six.status === 'fulfilled' ? six.value : []).map((address) => ({ address, family: 6 })),
+    ];
+    if (found.length === 0 && four.status === 'rejected') throw four.reason;
+    return found;
+  };
+  find().then(
+    (found) => (all ? done(null, found) : done(null, found[0]?.address ?? '', found[0]?.family)),
+    (error) => done(error, ''),
+  );
+};
+
+// Node goes on to the next address after a quarter of a second, and gives up after the last.
+// One lost packet takes a second already.
+const PATIENT = { autoSelectFamilyAttemptTimeout: 3 * SECOND };
 
 type Way = {
   patience?: number;
@@ -74,6 +103,8 @@ function factOfCertificate(
   const before = signals.find(({ type, subject }) => type === CERTIFICATE && subject === address);
   const isKnown =
     before?.outcome === outcome &&
+    // After a restore of pulse, say it again.
+    before.why !== nameOf({ reason: 'restored' }) &&
     certificateOf(before).serial === certificate.serial &&
     between(before.receivedAt, at) < CERTIFICATE_AGAIN;
   if (isKnown) return undefined;
@@ -107,6 +138,8 @@ function look(place: Place, { patience = PATIENCE_WITH_SITES, over }: Way): Prom
     agent: false,
     headers: { 'user-agent': 'pulse' },
     signal,
+    lookup,
+    ...PATIENT,
     ...over,
   });
   visit.on('response', (response) => {
@@ -119,7 +152,7 @@ function look(place: Place, { patience = PATIENCE_WITH_SITES, over }: Way): Prom
   });
   // Also after an answer, when the connection breaks off. The first one counts.
   visit.on('error', (error: NodeJS.ErrnoException) => {
-    const why = signal.aborted ? `within ${patience / SECOND} seconds` : `(${nameOf(error)})`;
+    const why = signal.aborted ? `within ${patience / SECOND} seconds` : `(${codeOf(error)})`;
     resolve({
       place,
       reason: `it gave no answer ${why}`,
@@ -131,7 +164,7 @@ function look(place: Place, { patience = PATIENCE_WITH_SITES, over }: Way): Prom
   return promise;
 }
 
-const nameOf = ({ code, name }: NodeJS.ErrnoException): string => code ?? name;
+const codeOf = ({ code, name }: NodeJS.ErrnoException): string => code ?? name;
 
 const describe = ({ serialNumber, validFromDate, validToDate }: X509Certificate): Certificate => ({
   serial: serialNumber,

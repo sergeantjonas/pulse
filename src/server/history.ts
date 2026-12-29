@@ -88,7 +88,7 @@ async function followSites(tx: Transaction, checked: Watched[], now: Date): Prom
       ? [{ address: subject, firstCheckedAt: signal.receivedAt }]
       : [],
   );
-  if (added.length > 0) await tx.insert(sites).values(added);
+  if (added.length > 0) await tx.insert(sites).values(added).onConflictDoNothing();
   // Its outages go with it.
   if ([...known].some((address) => !addresses.includes(address))) {
     await tx.delete(sites).where(notInArray(sites.address, addresses));
