@@ -1,0 +1,9 @@
+{
+  "form": 1,
+  "id": "pulse",
+  "name": "pulse",
+  "sentence": "Tells me when something fails, or when it stays silent for too long.",
+  "runsOn": "second",
+  "code": null,
+  "room": null
+}
