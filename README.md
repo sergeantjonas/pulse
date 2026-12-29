@@ -165,6 +165,13 @@ also reads the certificate then. Three failed checks in a row are an outage.
   times are `gaps` in the answer.
 - **On a laptop and in the pipeline** nothing is checked, as nothing is told.
 
+## The facts of before
+
+`GET /api/facts?source=…&type=…&subject=…` gives the last facts of one signal, the newest
+first, to a reader of the state. The console asks it when someone opens a row, such as the
+nights of a server. Without `most` there are 30, and at most 100. They stay for 180 days. Of
+what comes every minute only the changes are there.
+
 ## Numbers
 
 `GET /api/metrics` gives the numbers in the newest reports of the servers, in the form that
@@ -173,7 +180,7 @@ of each container. A server that is silent has none, so an old number never look
 new one. Each name has a line that says what it is.
 
 A reader is in the same file as the senders, with the hash of its key, and its key opens either
-the state with the sites, or the numbers. The console reads the first. The numbers
+the state with the sites and the facts of before, or the numbers. The console reads the first. The numbers
 have no reader yet.
 
 ## Messages

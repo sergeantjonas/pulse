@@ -20,7 +20,7 @@ export type Sender = Holder & {
 
 export type Reader = Holder & {
   name: string;
-  /** What its key opens: the state with the history of the sites, or the numbers. */
+  /** What its key opens: the state with all that is behind it, or the numbers. */
   reads: 'state' | 'metrics';
 };
 

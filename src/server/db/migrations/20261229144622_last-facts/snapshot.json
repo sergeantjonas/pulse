@@ -1,0 +1,79 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "015f5d26-205b-48aa-9af3-f83ce4c1885e",
+  "prevIds": [
+    "a6df2ba8-c2cc-4922-af9a-b614720850ba"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "facts",
+        "facts_of_signal"
+      ],
+      "writes": [
+        "s|idx|public.facts_of_signal",
+        "n|idx|public.facts_of_signal",
+        "e|idx|public.facts_of_signal",
+        "n|rel|public.facts_of_signal"
+      ],
+      "reads": [
+        "n|tbl|public.facts",
+        "n|sch|public",
+        "n|col|public.facts.source",
+        "n|col|public.facts.type",
+        "n|col|public.facts.subject"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "facts",
+        "name": "facts_of_signal",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "source",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "subject",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "least(\"time\", \"received_at\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

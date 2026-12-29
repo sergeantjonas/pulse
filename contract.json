@@ -7,6 +7,130 @@
   },
   "paths": {
     "/api/facts": {
+      "get": {
+        "x-users": [
+          "console"
+        ],
+        "x-expect": "Asked when someone opens a row, such as the nights of a server.",
+        "x-when-down": "The row says that its history did not come, with a button to ask again.",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "facts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "time": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "When it happened by the clock of the sender, and never later than when pulse heard it."
+                          },
+                          "receivedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "outcome": {
+                            "type": "string",
+                            "enum": [
+                              "ok",
+                              "failed",
+                              "skipped"
+                            ]
+                          },
+                          "text": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "data": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {},
+                            "description": "Everything else that the sender said, as it said it."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "time",
+                          "receivedAt",
+                          "outcome",
+                          "text",
+                          "data"
+                        ]
+                      },
+                      "description": "Of the last 180 days, the newest first. Of what comes every minute only the changes are kept. Empty for a signal that pulse does not know."
+                    }
+                  },
+                  "required": [
+                    "facts"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "source",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "subject",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "most",
+            "in": "query",
+            "required": false,
+            "description": "How many at most, up to 100.",
+            "schema": {
+              "default": 30,
+              "description": "How many at most, up to 100.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ]
+      },
       "post": {
         "requestBody": {
           "required": true,
