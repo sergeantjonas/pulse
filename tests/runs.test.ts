@@ -2,7 +2,7 @@ import { afterAll, beforeEach, expect, test } from 'vitest';
 import { runsSchema } from '../src/contract/runs.ts';
 import { facts, signals } from '../src/server/db/schema.ts';
 import { recordTogether } from '../src/server/record.ts';
-import { CERTIFICATE, DISK, OWN_SOURCE, SITE } from '../src/server/rules/fact.ts';
+import { CERTIFICATE, COLLECTOR, DISK, OWN_SOURCE, SITE } from '../src/server/rules/fact.ts';
 import { DAY, HOUR } from '../src/server/rules/time.ts';
 import { makeWorld } from './world.ts';
 
@@ -50,7 +50,7 @@ test('leaves out how something is, and what a deployer says of a site that was l
   for (const result of ['live', 'down', 'back']) {
     await send(fact('deployer.vyoh', 'gg.vyoh.deploy', 'hello', { data: { result } }));
   }
-  const own = [SITE, CERTIFICATE, DISK].map((type) => ({
+  const own = [SITE, CERTIFICATE, DISK, COLLECTOR].map((type) => ({
     ...{ source: OWN_SOURCE, id: type, type, subject: 'vyoh', time: world.now() },
     ...{ outcome: 'ok' as const, nextBefore: null, text: null, data: {} },
   }));

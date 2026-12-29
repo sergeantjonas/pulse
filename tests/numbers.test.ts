@@ -9,6 +9,8 @@ import {
   siteNumbersSchema,
 } from '../src/contract/numbers.ts';
 import { buildApp } from '../src/server/app.ts';
+import { readNewest } from '../src/server/numbers/collectors.ts';
+import { openPrometheus } from '../src/server/numbers/prometheus.ts';
 import { recordTogether } from '../src/server/record.ts';
 import { OWN_SOURCE, SITE } from '../src/server/rules/fact.ts';
 import { DAY, HOUR, MINUTE, SECOND } from '../src/server/rules/time.ts';
@@ -91,6 +93,13 @@ const MEASURED: Measured[] = [
   measure('vyoh_server_disk_free_bytes', { job: 'pulse', server: 'vyoh' }, () => 123_456_789_012),
   // An hour of long ago, then nothing until today, and silent since 6 minutes.
   measure('node_memory_MemAvailable_bytes', argus, () => 6e9, MONTH_AGO, MONTH_AGO + HOUR),
+  measure(
+    'node_memory_MemAvailable_bytes',
+    { ...argus, server: 'stopped' },
+    () => 6e9,
+    hour(20),
+    hour(21),
+  ),
   measure(
     'node_cpu_seconds_total',
     { ...argus, cpu: '0', mode: 'idle' },
@@ -307,6 +316,18 @@ test('gives what is newest, and nothing that is too old', async () => {
     { address: 'down.example', at: null, answerMs: null },
     { address: 'fast.example', at, answerMs: 123 },
     { address: 'new.example', at: null, answerMs: null },
+  ]);
+});
+
+test('knows when each collector sent its last number', async () => {
+  const newest = await readNewest(
+    openPrometheus({ address: prometheus.address, key: KEY }),
+    world.now(),
+  );
+  // It looks at whole minutes, so the one of 12:03:10 comes with the next.
+  expect([...newest].sort()).toEqual([
+    ['stopped', new Date('2027-01-10T08:59:10Z')],
+    ['vyoh', new Date('2027-01-10T12:02:10Z')],
   ]);
 });
 

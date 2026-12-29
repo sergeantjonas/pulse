@@ -8,6 +8,8 @@ export const OWN_SOURCE = 'pulse';
 export const CERTIFICATE = 'gg.vyoh.certificate';
 /** Whether the disk of a server fills up. Pulse works that out from the reports. */
 export const DISK = 'gg.vyoh.disk';
+/** Whether the collector of a server sends its numbers. Pulse sees that in Prometheus. */
+export const COLLECTOR = 'gg.vyoh.collector';
 /** Whether something that tells the owner beside pulse works. */
 export const WAY_OUT = 'gg.vyoh.way-out';
 

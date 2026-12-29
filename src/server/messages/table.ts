@@ -1,6 +1,6 @@
 import type { FactType } from '../../contract/fact.ts';
 import type { OwnKind } from '../rules/board.ts';
-import type { CERTIFICATE, DISK, SITE } from '../rules/fact.ts';
+import type { CERTIFICATE, COLLECTOR, DISK, SITE } from '../rules/fact.ts';
 
 /** From the first hour on, and before the last one. By the clock of Brussels. */
 export type Hours = { from: number; until: number };
@@ -23,10 +23,10 @@ export type Reminder = Row & { hours: Hours; item: string; rest: string };
 
 // A server reports every minute, so a good report is no news.
 type Told = Exclude<FactType, 'gg.vyoh.server'>;
-export type GoodRow = `${Told | typeof CERTIFICATE | typeof DISK} good`;
+export type GoodRow = `${Told | typeof CERTIFICATE | typeof DISK | typeof COLLECTOR} good`;
 export type ProblemRow =
   | `${Told} ${'failed' | 'late'}`
-  | `${'gg.vyoh.server' | typeof SITE} failed`
+  | `${'gg.vyoh.server' | typeof SITE | typeof COLLECTOR} failed`
   | 'clock-off'
   | 'never-heard'
   | OwnKind
@@ -252,6 +252,13 @@ export const MESSAGES: Table = {
     title: 'The disk of {name} fills up',
     // Without a word before the reason: pulse wrote this one, and no sender can.
     text: '{reason}\nFirst: `sudo du -xhd2 / | sort -h | tail -20` on {name}',
+  },
+  'gg.vyoh.collector good': { send: 'no', title: 'The collector of {name} sends its numbers' },
+  'gg.vyoh.collector failed': {
+    send: 'mention',
+    hours: BY_DAY,
+    title: 'The collector of {name} sends nothing',
+    text: `${REASON}\nThe graphs of {name} stand still, and its logs may be missing too.\nFirst: \`docker logs --tail 50 platform_collector-collector-1\` on {name}`,
   },
   'database-without-backup': {
     send: 'mention',

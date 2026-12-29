@@ -15,7 +15,7 @@ import {
   write,
   writeOne,
 } from './lists.ts';
-import type { Moments, Series } from './prometheus.ts';
+import { type Moments, onlyAt, type Series } from './prometheus.ts';
 import * as q from './questions.ts';
 
 /** It costs as much as a graph of a month, and only something new changes it. */
@@ -46,7 +46,6 @@ const timeOf = ({ first, step }: Moments) => ({
   from: new Date(first - step).toISOString(),
   stepSeconds: step / 1000,
 });
-const onlyAt = (at: number): Moments => ({ first: at, last: at, step: MINUTE });
 
 /** Waits for all of them, each under its name. */
 async function together<T extends Record<string, unknown>>(asked: T) {
@@ -57,7 +56,7 @@ async function together<T extends Record<string, unknown>>(asked: T) {
   };
 }
 
-function open({ ask, keep, now }: Question, labels: string[], at = now.getTime()) {
+function open({ ask, keep, now }: Question, labels: string[], at = now) {
   const lists = async (question: string, moments: Moments) =>
     byLabels(await ask(question, moments), labels);
   return {
@@ -71,7 +70,7 @@ function open({ ask, keep, now }: Question, labels: string[], at = now.getTime()
     since: (...metrics: string[]) =>
       keep(`since ${metrics.join()}`, SINCE_IS_KEPT, async () => {
         const found = await Promise.all(
-          metrics.map((metric) => lists(q.firstOf(metric, labels), onlyAt(now.getTime()))),
+          metrics.map((metric) => lists(q.firstOf(metric, labels), onlyAt(now))),
         );
         return (name: string) => {
           const firsts = found.flatMap((one) => one.get(name)?.[0] ?? []);
@@ -86,7 +85,7 @@ export async function ofServers(
   period: q.Period,
 ): Answer<typeof contract.serverNumbersSchema> {
   const moments = momentsOf(period, question.now);
-  const { lists, once, since } = open(question, q.SERVER, moments.last);
+  const { lists, once, since } = open(question, q.SERVER, new Date(moments.last));
   const over = (what: string) => lists(what, moments);
   const whole = period.step * period.count;
   const processor = q.processorOver(2 * MINUTE);
@@ -136,7 +135,7 @@ export async function ofProjects(
   period: q.Period,
 ): Answer<typeof contract.projectNumbersSchema> {
   const moments = momentsOf(period, question.now);
-  const { lists, once, since } = open(question, q.PROJECT, moments.last);
+  const { lists, once, since } = open(question, q.PROJECT, new Date(moments.last));
   const over = (what: string) => lists(what, moments);
   const whole = period.step * period.count;
   const found = await together({
@@ -201,7 +200,7 @@ export async function ofNow(question: Question): Answer<typeof contract.numbersN
     // How many it has does not change when its collector is silent.
     cores: servers.once(q.newestOf(q.coresOfServers, DAY, minutes)),
     timeOfProjects: projects.once(q.lastOf(q.secondsOfContainers, q.PROJECT)),
-    projects: projects.lists(q.processorOfProjects, onlyAt(now.getTime())),
+    projects: projects.lists(q.processorOfProjects, onlyAt(now)),
     timeOfSites: sites.once(q.lastOf(q.answerSeconds, q.ADDRESS)),
     sites: sites.once(q.answerSeconds),
   });
@@ -242,7 +241,7 @@ export async function ofContainer(
   const found = await together({
     used: ask(q.averageIn(used, period), moments),
     highest: ask(q.highestIn(used, period), moments),
-    limit: ask(q.newestIn(limit, DAY), onlyAt(now.getTime())),
+    limit: ask(q.newestIn(limit, DAY), onlyAt(now)),
   });
   return {
     ...timeOf(moments),
