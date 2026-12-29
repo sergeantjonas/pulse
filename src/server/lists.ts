@@ -53,7 +53,7 @@ export type Site = {
 export type Page = {
   /** In the order of the page. A site without a group is in the first. */
   groups: [{ id: string; name: string }, ...{ id: string; name: string }[]];
-  /** Projects for everyone that visitors have no use for. */
+  /** What visitors have no use for: a project for everyone by its name, a site by its address. */
   leaveOut: string[];
 };
 
@@ -138,6 +138,13 @@ const SITES: Site[] = [
   service('api.vyoh.gg', '/health'),
   service('api.engram.vyoh.gg', '/ready'),
   service('notify.vyoh.gg', '/health'),
+  // Keycloak, for sign-in. Its own /health is closed from outside.
+  {
+    address: 'id.vyoh.gg',
+    path: '/realms/vyoh/.well-known/openid-configuration',
+    expected: [200],
+    server: 'vyoh',
+  },
   // nginx answers this to argus only. Not in the group of the others: those share a web server
   // that Plex does not need, and without it they would be eight problems.
   {
@@ -207,7 +214,7 @@ export const LISTS: Lists = {
       { id: 'services', name: 'Services' },
       { id: 'media', name: 'Media' },
     ],
-    leaveOut: ['pulse', 'argus-trial'],
+    leaveOut: ['pulse', 'argus-trial', 'id.vyoh.gg'],
   },
   ownServer: 'vyoh-argus',
   ownProject: 'pulse',

@@ -155,8 +155,8 @@ also reads the certificate then. Three failed checks in a row are an outage.
   one is down. Only the state shows them.
 - **`GET /api/status`** is open for everyone, for the page `status.vyoh.gg`. It has the projects
   with the audience `users` and the sites of the list. `page` in the lists says which it leaves
-  out, and `page` of a site gives it another name or group. Sites with the same name are one
-  line, and are down when all of them are.
+  out, such as sign-in at `id.vyoh.gg`, and `page` of a site gives it another name or group.
+  Sites with the same name are one line, and are down when all of them are.
 - **`GET /api/sites`** has the same form, for the console: every site by its own address.
 - **A round makes both answers** and keeps them in memory, so who asks never reaches the
   database. Only `now` is new in each answer.

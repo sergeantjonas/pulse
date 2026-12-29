@@ -18,7 +18,10 @@ const OF_PROJECT = { path: '/health', expected: [200] };
 /** Every site that pulse checks: those on its own list, and the projects that are live. */
 export function placesOfSites({ sites, page }: Lists, reports: Signal[]): Map<string, Place> {
   const places = new Map<string, Place>(
-    sites.map((site) => [site.address, { ...site, isPublic: !site.onlyShowsNetwork }]),
+    sites.map((site) => [
+      site.address,
+      { ...site, isPublic: !site.onlyShowsNetwork && !page.leaveOut.includes(site.address) },
+    ]),
   );
   for (const report of reports) {
     for (const { name, address, live, audience } of reportOf(report).projects) {

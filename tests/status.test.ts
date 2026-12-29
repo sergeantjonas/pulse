@@ -448,3 +448,14 @@ test('a server that is down is not a pulse that is cut off, while a site elsewhe
 
   expect(await world.problems()).toEqual(['server-down vyoh']);
 });
+
+test('a site of the list that is left out is only for the console', async () => {
+  world.lists.sites = [...world.lists.sites, { address: 'sign-in.example' }];
+  world.lists.page = { ...world.lists.page, leaveOut: ['pulse', 'sign-in.example'] };
+  down('sign-in.example');
+  await run(4);
+
+  expect((await status()).sites.map(({ name }) => name)).not.toContain('sign-in.example');
+  expect(siteOf(await world.sites(), 'sign-in.example').state).toBe('down');
+  expect(await world.problems()).toEqual(['failed sign-in.example']);
+});
