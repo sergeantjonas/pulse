@@ -30,8 +30,8 @@ export async function keepHistory(
   const newest = checked.map(({ signal }) => signal?.receivedAt ?? now);
   if (newest.length === 0) return undefined;
   const checkedAt = latest(...newest);
-  // Side by side and without a transaction: nothing else writes these, and most rounds
-  // have nothing to write either.
+  // Side by side and without a transaction: only a round writes these, except a gap after a
+  // restore, and most rounds have nothing to write either.
   const { away, paused, known, before } = await readHistory(db, after(now, -HISTORY));
 
   const writes: Writes = [];

@@ -138,8 +138,15 @@ const SITES: Site[] = [
   service('api.vyoh.gg', '/health'),
   service('api.engram.vyoh.gg', '/ready'),
   service('notify.vyoh.gg', '/health'),
-  // Only the redirect of nginx to the app of Plex, so it does not go down with the others.
-  { address: 'plex.vyoh.gg', server: 'vyoh', page: { group: 'media' } },
+  // nginx answers this to argus only. Not in the group of the others: those share a web server
+  // that Plex does not need, and without it they would be eight problems.
+  {
+    address: 'plex.vyoh.gg',
+    path: '/identity',
+    expected: [200],
+    server: 'vyoh',
+    page: { group: 'media' },
+  },
   behindPlex('sonarr', '/sonarr/ping'),
   behindPlex('radarr', '/radarr/ping'),
   behindPlex('bazarr', '/bazarr/api/system/ping'),
