@@ -55,7 +55,7 @@ export async function doRound(db: Db, lists: Lists, now: Date): Promise<Answers 
     return [world, verdict] as const;
   });
   // Apart, so that a fault in it never keeps a problem from being told.
-  return db.transaction((tx) => keepHistory(tx, world, verdict));
+  return keepHistory(db, world, verdict);
 }
 
 /** Those that can still excuse something, and a bit more: then a problem about one is solved. */
