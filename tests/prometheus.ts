@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -21,6 +21,8 @@ const docker = (...args: string[]) =>
 /** The real Prometheus, with only these numbers: the questions are in its language. */
 export async function startPrometheus(measured: Measured[]) {
   const folder = mkdtempSync(join(tmpdir(), 'pulse-prometheus-'));
+  // It runs as a user of its own there, which Linux keeps out otherwise.
+  chmodSync(folder, 0o755);
   writeFileSync(join(folder, 'numbers.txt'), write(measured), { mode: 0o644 });
   // Without a source it would measure itself.
   writeFileSync(join(folder, 'settings.yaml'), 'global: {}\n', { mode: 0o644 });
@@ -28,15 +30,12 @@ export async function startPrometheus(measured: Measured[]) {
   const run =
     '/bin/prometheus --config.file=/given/settings.yaml --storage.tsdb.path=/prometheus --storage.tsdb.retention.time=180d';
   const id = docker(
-    ...['run', '--detach', '--rm', '--publish', '127.0.0.1::9090'],
+    ...['run', '--detach', '--publish', '127.0.0.1::9090'],
     ...['--volume', `${folder}:/given:ro`, '--entrypoint', 'sh', IMAGE],
-    ...[
-      '-c',
-      `chmod a+rx /given 2>/dev/null; ${make} /given/numbers.txt /prometheus && exec ${run}`,
-    ],
+    ...['-c', `${make} /given/numbers.txt /prometheus && exec ${run}`],
   );
   const stop = () => {
-    docker('rm', '--force', id);
+    docker('rm', '--force', '--volumes', id);
     rmSync(folder, { recursive: true, force: true });
   };
   try {
