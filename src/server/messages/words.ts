@@ -24,7 +24,7 @@ export const rowOf = (table: Table, row: string): Row =>
 export function wordsOf(problem: Problem, signals: Signal[], lists: Lists, now: Date) {
   const [first] = problem.parts;
   // The other kinds are about more than one signal, or about none.
-  const isOne = problem.kind === 'failed' || problem.kind === 'late';
+  const isOne = ['failed', 'late', 'disk-fills-up'].includes(problem.kind);
   const signal = isOne && first ? signals.find((one) => keyOf(one) === keyOf(first)) : undefined;
   const certificate =
     problem.kind === 'certificate-runs-out' && first

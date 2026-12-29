@@ -40,8 +40,8 @@ export async function recordTogether(
   });
 }
 
-/** Says whether it was there already. */
-async function keep(
+/** Says whether it was there already. Only for who has the lock, as a round has. */
+export async function keep(
   tx: Transaction,
   lists: Lists,
   fact: NewFact & { receivedAt: Date },
