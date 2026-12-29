@@ -45,6 +45,7 @@ export function findProblems(
     problems: new Map(),
     stay: new Set(),
     partOf: new Map(),
+    answering: new Set(),
     known: new Set(['cut-off', 'nothing-arrives', 'checks', ...watched.map(({ key }) => key)]),
   };
   const context: Context = {

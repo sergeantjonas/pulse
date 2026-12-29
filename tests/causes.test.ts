@@ -249,6 +249,41 @@ describe('a server that is silent', () => {
     expect(await problems()).toEqual(['deployer-silent vyoh', 'failed vyoh']);
   });
 
+  test('does not hide a site that goes down later behind what was wrong before', async () => {
+    await failed('gg.vyoh.container', 'hello/app');
+    await run(1);
+    world.out.reporting.delete('vyoh');
+    await run(10);
+    breakSites('hello.vyoh.gg');
+    await run(4);
+    expect(await problems()).toEqual([
+      'failed hello/app',
+      'deployer-silent vyoh',
+      'failed hello.vyoh.gg',
+    ]);
+
+    // Once it reports again, the container explains it after all.
+    world.out.reporting.add('vyoh');
+    await run(5);
+    expect(await problems()).toEqual(['failed hello/app']);
+  });
+
+  test('does not hide a site that came back, and goes down once more', async () => {
+    await failed('gg.vyoh.container', 'hello/app');
+    breakSites('hello.vyoh.gg');
+    await run(5);
+    expect(await partsOf('failed')).toEqual(['hello.vyoh.gg', 'hello/app']);
+    world.out.reporting.delete('vyoh');
+    await run(10);
+    expect(await problems()).toEqual(['failed hello/app', 'deployer-silent vyoh']);
+
+    repairSites('hello.vyoh.gg');
+    await run(20);
+    breakSites('hello.vyoh.gg');
+    await run(4);
+    expect(await problems()).toContain('failed hello.vyoh.gg');
+  });
+
   test('explains what became late just before that was certain', async () => {
     await send(
       fact('backups.vyoh', 'gg.vyoh.backups', 'vyoh', {

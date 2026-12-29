@@ -39,6 +39,8 @@ export type Board = {
   stay: Set<string>;
   /** These are part of another problem, by its key. */
   partOf: Map<string, string>;
+  /** Sites that answer. One that falls later is not explained by what explained it before. */
+  answering: Set<string>;
   /** Everything that still exists. A problem of something else is not solved, but gone. */
   known: Set<string>;
 };
