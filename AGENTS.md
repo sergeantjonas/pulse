@@ -30,6 +30,10 @@ What is unusual here. The README has the commands and the layout.
   at every problem that there ever was.
 - **A fact waits for a round, and a round for a fact,** on the one row of the table
   `self`. Never call another server between `lockSelf` and the end of a transaction.
+- **The history of the sites is written after a round,** in a transaction of its own
+  (`src/server/history.ts`), so a fault there never keeps a problem from being told.
+- **A field of `Site` or `Page` in the lists decides what everyone can read** in `/api/status`.
+  Never add a reason, a code, a path or a server to that answer.
 - **What Discord has to show is in the table `messages`.** A round writes it there, and a good
   fact when its row says so. Only `src/server/messages/tell.ts` calls Discord. It runs beside the rounds: a slow answer in a
   round would make pulse look away.

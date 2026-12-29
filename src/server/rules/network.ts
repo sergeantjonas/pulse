@@ -1,6 +1,6 @@
 import { CHECKS_UNTIL_DOWN } from './limits.ts';
 import { latest } from './time.ts';
-import { isSite, type Watched } from './watch.ts';
+import { isChecked, type Watched } from './watch.ts';
 import type { World } from './world.ts';
 
 /** Whether its next fact should have been here. */
@@ -24,11 +24,11 @@ export type Network = {
 };
 
 /**
- * Whether pulse itself is cut off. Only sites elsewhere can tell: its own server
- * can also answer without a network. One site is not enough, because that can be down.
+ * Whether pulse itself is cut off. Only what is not on its own server can
+ * tell: that one can also answer without a network. One site is not enough, because that can be down.
  */
 export function lookOutside({ now, lists, self }: World, watched: Watched[]): Network {
-  const outside = watched.filter((one) => isSite(one) && one.server !== lists.ownServer);
+  const outside = watched.filter((one) => isChecked(one) && one.server !== lists.ownServer);
   if (outside.length < 2) return { cutOffSince: null, mayBeCutOff: false };
   if (self.cutOffSince) {
     // Ends with the first good answer, and not with a check that did not happen.

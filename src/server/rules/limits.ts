@@ -14,6 +14,14 @@ export const A_DAY_AND_A_BIT = 26 * HOUR;
 /** A clock that differs more is wrong. */
 export const LARGEST_CLOCK_ERROR = MINUTE;
 
+/** Each site is checked this often, and a check after this long is one that did not come. */
+export const TIME_BETWEEN_CHECKS = MINUTE;
+export const NEXT_CHECK_WITHIN = 3 * MINUTE;
+/** How long a site gets to answer. */
+export const PATIENCE_WITH_SITES = 10 * SECOND;
+/** A certificate that is still the same is told again after this long. */
+export const CERTIFICATE_AGAIN = DAY;
+
 /** How many checks in a row fail before a site is down. There is one every minute. */
 export const CHECKS_UNTIL_DOWN = 3;
 export const TIME_UNTIL_DOWN = (CHECKS_UNTIL_DOWN - 1) * MINUTE;
@@ -40,6 +48,10 @@ export const REFUSED_FOR = HOUR;
 
 /** How long the state shows a problem that was over before its message could leave. */
 export const MISSED_FOR = 7 * DAY;
+
+/** How far back the history of the sites goes, and how many outages of one site it has. */
+export const HISTORY = 90 * DAY;
+export const MOST_OUTAGES = 300;
 
 /** How long facts and closed problems stay. */
 export const KEPT_FOR = 180 * DAY;

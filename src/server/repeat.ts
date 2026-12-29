@@ -6,7 +6,12 @@ type Work = {
   /** With more than one thing to do, it stops between two when the server does. */
   do: (stop: AbortSignal) => Promise<void>;
   pause: number;
-  /** Whether it calls others, which can only fail with the example of a secret. */
+  /** Whether the pause counts from the start of the work, and not from its end. */
+  isSteady?: boolean;
+  /**
+   * Whether it calls others. Not where the secrets are examples: that is a laptop or the
+   * pipeline, and those have nothing to tell or to ask.
+   */
   needsSecrets?: boolean;
 };
 
@@ -23,6 +28,7 @@ export const repeat = (work: Work) => async (app: Server) => {
   let isFailing = false;
 
   async function next(): Promise<void> {
+    const began = performance.now();
     try {
       await work.do(closing.signal);
       if (isFailing) app.log.info(`${work.name} works again`);
@@ -33,9 +39,13 @@ export const repeat = (work: Work) => async (app: Server) => {
       isFailing = true;
     }
     if (closing.signal.aborted) return;
-    timer = setTimeout(() => {
-      running = next();
-    }, work.pause);
+    const passed = work.isSteady ? performance.now() - began : 0;
+    timer = setTimeout(
+      () => {
+        running = next();
+      },
+      Math.max(0, work.pause - passed),
+    );
   }
 
   app.addHook('onReady', async () => {

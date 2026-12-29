@@ -20,16 +20,41 @@ export type Sender = Holder & {
 
 export type Reader = Holder & {
   name: string;
-  /** The one address that its key opens. */
+  /** What its key opens: the state with the history of the sites, or the numbers. */
   reads: 'state' | 'metrics';
 };
 
 export type Site = {
   address: string;
+  /** What is asked there. Left out, it is "/". */
+  path?: string;
+  /** The answers that are good. Left out, they are 200, 301 and 302. */
+  expected?: number[];
   /** Left out for a site that is on no server of ours. */
   server?: string;
   /** Sites with the same group depend on one thing, such as the media server. */
   group?: string;
+  /** Its place on the status page, when that is not its address under "Sites and apps". */
+  page?: {
+    /** The id of a group of the page. */
+    group?: string;
+    /** Sites with the same name are one line, and are down when all of them are. */
+    name?: string;
+  };
+  /**
+   * It is not ours. When it answers, pulse has a network, and nobody hears that it is
+   * down. All of ours are on two servers, so without these a `vyoh` that is down would
+   * look the same as pulse being cut off.
+   */
+  onlyShowsNetwork?: boolean;
+};
+
+/** What the status page shows, and how. */
+export type Page = {
+  /** In the order of the page. A site without a group is in the first. */
+  groups: [{ id: string; name: string }, ...{ id: string; name: string }[]];
+  /** Projects for everyone that visitors have no use for. */
+  leaveOut: string[];
 };
 
 export type Lists = {
@@ -38,6 +63,7 @@ export type Lists = {
   readers: Reader[];
   /** Beside the projects, which come from the reports of the deployers. */
   sites: Site[];
+  page: Page;
   /** Where pulse runs. When it cannot reach that server, that says nothing about the network. */
   ownServer: string;
   /** What the deployer calls pulse. */
@@ -86,6 +112,54 @@ const scriptsOf = (server: string, keyHash: string, more: Sender['types'] = {}):
   },
 });
 
+/**
+ * They go through the nginx of `vyoh` to the media server. That nginx answers "/" itself,
+ * so each has a path that the program behind it has to answer.
+ */
+const behindPlex = (name: string, path: string, answer = 200): Site => ({
+  address: `${name}.vyoh.gg`,
+  path,
+  expected: [answer],
+  server: 'vyoh',
+  group: 'media',
+  page: { group: 'media', name: 'Behind Plex' },
+});
+const service = (address: string, path: string): Site => ({
+  address,
+  path,
+  server: 'vyoh',
+  page: { group: 'services' },
+});
+
+const SITES: Site[] = [
+  { address: 'vyoh.gg', server: 'vyoh' },
+  { address: 'www.vyoh.gg', server: 'vyoh' },
+  { address: 'engram.vyoh.gg', server: 'vyoh' },
+  service('api.vyoh.gg', '/health'),
+  service('api.engram.vyoh.gg', '/ready'),
+  service('notify.vyoh.gg', '/health'),
+  // Only the redirect of nginx to the app of Plex, so it does not go down with the others.
+  { address: 'plex.vyoh.gg', server: 'vyoh', page: { group: 'media' } },
+  behindPlex('sonarr', '/sonarr/ping'),
+  behindPlex('radarr', '/radarr/ping'),
+  behindPlex('bazarr', '/bazarr/api/system/ping'),
+  // These two have nothing that is open, so they ask who it is.
+  behindPlex('hydra', '/nzbhydra2/', 401),
+  behindPlex('nzb', '/sabnzbd/', 303),
+  behindPlex('deluge', '/deluge/'),
+  behindPlex('tautulli', '/tautulli/status'),
+  behindPlex('files', '/filebrowser/health'),
+  // Made for exactly this question, by three companies with a network and a DNS of their own.
+  {
+    address: 'www.gstatic.com',
+    path: '/generate_204',
+    expected: [204],
+    onlyShowsNetwork: true,
+  },
+  { address: 'captive.apple.com', path: '/hotspot-detect.html', onlyShowsNetwork: true },
+  { address: 'cp.cloudflare.com', onlyShowsNetwork: true, expected: [200, 204] },
+];
+
 /** Each program that starts to report adds itself here. Before that, pulse would call it late. */
 export const LISTS: Lists = {
   senders: [
@@ -119,7 +193,15 @@ export const LISTS: Lists = {
       keyHash: '630c9d3e78c57b6ca7579a08157a6ab0aa47f7935783e105d178e886743187a6',
     },
   ],
-  sites: [],
+  sites: SITES,
+  page: {
+    groups: [
+      { id: 'sites', name: 'Sites and apps' },
+      { id: 'services', name: 'Services' },
+      { id: 'media', name: 'Media' },
+    ],
+    leaveOut: ['pulse', 'argus-trial'],
+  },
   ownServer: 'vyoh-argus',
   ownProject: 'pulse',
   messages: MESSAGES,

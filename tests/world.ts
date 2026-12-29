@@ -6,6 +6,7 @@ import { buildApp } from '../src/server/app.ts';
 import type { Lists, Sender } from '../src/server/lists.ts';
 import { MESSAGES } from '../src/server/messages/table.ts';
 import { DAY, HOUR, MINUTE } from '../src/server/rules/time.ts';
+import { makeBoard } from '../src/server/status.ts';
 
 /** Two servers that report, each with its nightly backups. */
 export const SENDERS: Omit<Sender, 'keyHash'>[] = ['vyoh', 'vyoh-argus'].flatMap((server) => [
@@ -62,6 +63,13 @@ export function makeWorld(change: Partial<Lists> = {}) {
       { name: 'prometheus', keyHash: keyHash('prometheus'), reads: 'metrics' },
     ],
     sites: [],
+    page: {
+      groups: [
+        { id: 'sites', name: 'Sites' },
+        { id: 'media', name: 'Media' },
+      ],
+      leaveOut: ['pulse'],
+    },
     ownServer: 'vyoh-argus',
     ownProject: 'pulse',
     messages: MESSAGES,
@@ -71,7 +79,8 @@ export function makeWorld(change: Partial<Lists> = {}) {
   let now = new Date('2027-01-10T12:00:00Z');
   let count = 0;
   const db = drizzle(process.env.DATABASE_URL ?? '');
-  const app = buildApp({ logger: false, lists, now: () => now });
+  const board = makeBoard();
+  const app = buildApp({ logger: false, lists, board, now: () => now });
 
   const post = (body: object, key: string | undefined) =>
     app.inject({
@@ -123,6 +132,7 @@ export function makeWorld(change: Partial<Lists> = {}) {
 
   return {
     app,
+    board,
     lists,
     /** Gives what puts the list back. */
     addSender: (source: string) => {

@@ -25,6 +25,8 @@ export const self = pgTable('self', {
   lastRoundAt: moment('last_round_at'),
   /** Since when it reaches nothing outside its own server. */
   cutOffSince: moment('cut_off_since'),
+  /** When the sites were last checked, as far as the last round knew. */
+  checkedAt: moment('checked_at'),
   /** The last day in Brussels on which it looked whether a reminder had to go out. */
   remindedOn: text('reminded_on'),
 });
@@ -128,6 +130,38 @@ export const gaps = pgTable('gaps', {
   }).notNull(),
   server: text(),
 });
+
+/**
+ * When the checks of the sites stood still while pulse did its rounds. Not in the table
+ * of gaps: those excuse senders, and this does not.
+ */
+export const checkPauses = pgTable('check_pauses', {
+  from: moment('began_at').primaryKey(),
+  until: moment('ended_at').notNull(),
+});
+
+/** Every site that is checked now, for its history. One that leaves takes that along. */
+export const sites = pgTable('sites', {
+  address: text().primaryKey(),
+  firstCheckedAt: moment('first_checked_at').notNull(),
+  /** The first good check after its last outage. */
+  backAt: moment('back_at'),
+});
+
+/** Every time that a site was down, as far as pulse saw it. */
+export const outages = pgTable(
+  'outages',
+  {
+    address: text()
+      .notNull()
+      .references(() => sites.address, { onDelete: 'cascade' }),
+    /** The first check that failed. */
+    from: moment('began_at').notNull(),
+    /** Null while it lasts. */
+    until: moment('ended_at'),
+  },
+  (table) => [primaryKey({ columns: [table.address, table.from] })],
+);
 
 /** One cause that something is wrong by. */
 export const problems = pgTable(

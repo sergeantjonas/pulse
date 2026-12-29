@@ -125,6 +125,7 @@ one problem, so `kind` says what pulse made of it:
 | `nothing-arrives`                                           | no server reports, while pulse can reach others                 |
 | `cut-off`                                                   | pulse reaches nothing outside its own server                    |
 | `checks-late`                                               | pulse does not check the sites any more                         |
+| `certificate-runs-out`                                      | less than a quarter of its time is left, for all of its sites   |
 | `database-without-backup`                                   | the deployer names it, and no nightly round did for 26 hours    |
 | `pulse-was-away`, `pulse-was-cut-off`, `pulse-was-restored` | facts of that time can be missing for good                      |
 | `nothing-arrived`                                           | after a long `nothing-arrives`, something still did not come    |
@@ -140,6 +141,30 @@ The rules are in [`src/server/rules/`](src/server/rules/), from what is known to
 is wrong. They read no clock and no database. The limits, such as the 26 hours, are
 in `limits.ts`.
 
+## Sites
+
+Every minute pulse asks each site once, all at the same moment, over a new connection. It
+also reads the certificate then. Three failed checks in a row are an outage.
+
+- **A project** is checked from the first report in which it is live, at `/health`, and has to
+  answer 200.
+- **Any other site** is in `SITES` in [`src/server/lists.ts`](src/server/lists.ts), with its
+  path and its good answers. Take a path that the program itself answers: for a site behind
+  nginx, "/" can be a redirect of nginx that also works while the program is down.
+- **Three sites that are not ours** only show whether pulse has a network. Nobody is told when
+  one is down, and no answer has them.
+- **`GET /api/status`** is open for everyone, for the page `status.vyoh.gg`. It has the projects
+  with the audience `users` and the sites of the list. `page` in the lists says which it leaves
+  out, and `page` of a site gives it another name or group. Sites with the same name are one
+  line, and are down when all of them are.
+- **`GET /api/sites`** has the same form, for the console: every site by its own address.
+- **A round makes both answers** and keeps them in memory, so who asks never reaches the
+  database. Only `now` is new in each answer.
+- **An outage never lasts through a time in which pulse saw nothing,** such as a restart or a
+  cut-off. It ends there, and a new one begins at the first check after it that fails. These
+  times are `gaps` in the answer.
+- **On a laptop and in the pipeline** nothing is checked, as nothing is told.
+
 ## Numbers
 
 `GET /api/metrics` gives the numbers in the newest reports of the servers, in the form that
@@ -147,8 +172,8 @@ Prometheus reads: disk and memory of each server, and memory, processor time and
 of each container. A server that is silent has none, so an old number never looks like a
 new one. Each name has a line that says what it is.
 
-A reader is in the same file as the senders, with the hash of its key, and its key opens one
-address: the state or the numbers. The console reads the state. The numbers
+A reader is in the same file as the senders, with the hash of its key, and its key opens either
+the state with the sites, or the numbers. The console reads the first. The numbers
 have no reader yet.
 
 ## Messages

@@ -81,6 +81,11 @@ export const factSchema = z.discriminatedUnion(
           z.looseObject({
             name: text(100),
             address: text(200),
+            audience: z.optional(
+              text(100).check(
+                z.describe('Only one for "users" can be on the status page. Left out, it is not.'),
+              ),
+            ),
             live: z
               .nullable(z.looseObject({ deployNumber: z.int(), commit: text(100) }))
               .check(z.describe('null until a version of it went live.')),

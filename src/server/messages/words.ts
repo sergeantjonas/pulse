@@ -1,5 +1,6 @@
 import type { facts, messages, problems } from '../db/schema.ts';
 import { type Lists, senderOf } from '../lists.ts';
+import { certificateOf } from '../rules/certificates.ts';
 import { dueOf, isClockOff, isLive } from '../rules/fact.ts';
 import { between } from '../rules/time.ts';
 import { keyOf, type Signal } from '../rules/world.ts';
@@ -25,6 +26,10 @@ export function wordsOf(problem: Problem, signals: Signal[], lists: Lists, now: 
   // The other kinds are about more than one signal, or about none.
   const isOne = problem.kind === 'failed' || problem.kind === 'late';
   const signal = isOne && first ? signals.find((one) => keyOf(one) === keyOf(first)) : undefined;
+  const certificate =
+    problem.kind === 'certificate-runs-out' && first
+      ? signals.find((one) => keyOf(one) === keyOf(first))
+      : undefined;
   const row = rowFor(problem, signal);
   const time = (moment: Date | null | undefined) => moment && own(showTime(moment, now));
   const due = signal ? dueOf(signal) : problem.since;
@@ -38,6 +43,7 @@ export function wordsOf(problem: Problem, signals: Signal[], lists: Lists, now: 
     opened: time(problem.openedAt) ?? null,
     expected: time(due) ?? null,
     lastGood: (signal && time(signal.lastOkAt)) || null,
+    expires: time(certificate && new Date(certificateOf(certificate).expires)) ?? null,
     count: own(problem.parts.length),
   };
   return {

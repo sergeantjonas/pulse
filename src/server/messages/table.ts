@@ -238,6 +238,12 @@ export const MESSAGES: Table = {
     title: 'Pulse does not check the sites any more',
     text: 'Since {since}.\nFirst: `docker logs --tail 50 pulse-app-1` on {server}',
   },
+  'certificate-runs-out': {
+    send: 'mention',
+    hours: BY_DAY,
+    title: 'The certificate of {name} was not renewed',
+    text: 'It runs out on {expires}. Sites that use it: {count}.\nFirst: `sudo certbot renew`[ on {server}]',
+  },
   'database-without-backup': {
     send: 'mention',
     title: 'The database {name} on {server} has no backup',

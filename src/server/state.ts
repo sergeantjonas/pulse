@@ -9,7 +9,7 @@ import { type Lists, readersOf } from './lists.ts';
 import { rowOf } from './messages/words.ts';
 import { MISSED_FOR } from './rules/limits.ts';
 import { after } from './rules/time.ts';
-import { type Watched, watch } from './rules/watch.ts';
+import { isChecked, isSite, type Watched, watch } from './rules/watch.ts';
 
 /** Everything that pulse knows, as the last round left it. */
 export const state = (db: Db, lists: Lists) => async (app: Server) => {
@@ -75,7 +75,8 @@ async function readState(db: Db, lists: Lists): Promise<State> {
           ...tellAbout(problem),
           closedAt: (problem.closedAt ?? problem.openedAt).toISOString(),
         })),
-        signals: watched.map(describe),
+        // What only shows whether there is a network says nothing about us.
+        signals: watched.filter((one) => !isChecked(one) || isSite(one)).map(describe),
       };
     },
     { isolationLevel: 'repeatable read', accessMode: 'read only' },

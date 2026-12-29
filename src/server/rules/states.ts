@@ -2,7 +2,7 @@ import { isClockOff, momentOf, saysFailed } from './fact.ts';
 import { excuseFor, lostBy, nameOf } from './gaps.ts';
 import { isDown, isOverdue, justAnswered, type Network } from './network.ts';
 import { latest } from './time.ts';
-import { isReport, isSite, type Watched } from './watch.ts';
+import { isChecked, isReport, isSite, type Watched } from './watch.ts';
 import type { Gap, Signal, World } from './world.ts';
 
 export type Judged = {
@@ -46,12 +46,12 @@ export function judgeStates(world: World, watched: Watched[], network: Network):
 
   const reports = watched.filter(isReport);
   const sites = watched.filter(isSite);
-  for (const site of sites) keep(site, judgeSite(site, world, network));
+  for (const site of watched.filter(isChecked)) keep(site, judgeSite(site, world, network));
   for (const report of reports) keep(report, judge(report, world, network, null));
   const servers = judgeServers(reports, sites, of, world, network);
 
   for (const one of watched) {
-    if (isReport(one) || isSite(one)) continue;
+    if (isReport(one) || isChecked(one)) continue;
     const report = reports.find(({ server }) => server === one.server);
     const isSilent = one.server !== undefined && servers.silent.has(one.server);
     keep(

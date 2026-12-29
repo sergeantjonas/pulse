@@ -341,7 +341,7 @@ describe('the table of messages', () => {
 
   test('has only places that pulse can fill in', () => {
     const known = {
-      problem: 'name server sender type reason since opened expected lastGood count',
+      problem: 'name server sender type reason since opened expected expires lastGood count',
       reminder: 'list silent count title since',
       solved: 'duration title whole',
       gone: 'duration title whole',
