@@ -9,6 +9,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import { makeChecker } from '../src/server/check-sites.ts';
 import * as tables from '../src/server/db/schema.ts';
 import type { Site } from '../src/server/lists.ts';
+import { makeLookup } from '../src/server/lookup.ts';
 import { doRound } from '../src/server/round.ts';
 import { hasToBeRenewed } from '../src/server/rules/certificates.ts';
 import { DAY, HOUR, MINUTE } from '../src/server/rules/time.ts';
@@ -139,6 +140,37 @@ test('says why there was no answer, and one that hangs does not hold up the othe
     'failed',
     'it gave no answer (DEPTH_ZERO_SELF_SIGNED_CERT)',
   ]);
+});
+
+describe('a site whose DNS', () => {
+  type Answer = string[] | string;
+  const answer = (one: Answer) =>
+    typeof one === 'string'
+      ? Promise.reject(Object.assign(new Error(one), { code: one }))
+      : Promise.resolve(one);
+
+  test.for<[string, Answer, Answer, string | null]>([
+    ['knows one address', ['127.0.0.1'], 'ENODATA', null],
+    ['has a second address that works', ['127.0.0.1'], ['::1'], null],
+    ['only leads to a name without an address', [], [], 'it gave no answer (ENODATA)'],
+    ['does so for one of the two', [], 'ENODATA', 'it gave no answer (ENODATA)'],
+    ['does not know it', 'ENOTFOUND', 'ENOTFOUND', 'it gave no answer (ENOTFOUND)'],
+    ['is slow', 'ETIMEOUT', ['::1'], 'it gave no answer (ETIMEOUT)'],
+  ])('%s', async ([, four, six, text], { expect }) => {
+    lists.sites = [{ address: 'fine.example' }];
+    const { port } = server.address() as AddressInfo;
+    const lookup = makeLookup({
+      resolve4: (() => answer(four)) as never,
+      resolve6: (() => answer(six)) as never,
+    });
+    // With and without a choice of addresses, Node asks for them in another way.
+    for (const autoSelectFamily of [true, false]) {
+      world.wait(MINUTE);
+      const over = { port, ca: [first.cert], lookup, autoSelectFamily };
+      await makeChecker(db as never, lists, world.now, { patience: 1_000, over })();
+      expect(await heard()).toEqual([['fine.example', text ? 'failed' : 'ok', text]]);
+    }
+  });
 });
 
 describe('a certificate', () => {

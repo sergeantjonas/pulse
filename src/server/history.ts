@@ -88,6 +88,7 @@ async function followSites(tx: Transaction, checked: Watched[], now: Date): Prom
       ? [{ address: subject, firstCheckedAt: signal.receivedAt }]
       : [],
   );
+  // During a deploy, the version from before can do a round at the same moment.
   if (added.length > 0) await tx.insert(sites).values(added).onConflictDoNothing();
   // Its outages go with it.
   if ([...known].some((address) => !addresses.includes(address))) {
