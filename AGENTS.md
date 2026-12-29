@@ -2,6 +2,9 @@
 
 What is unusual here. The README has the commands and the layout.
 
+- **`portfolio/entry.json` is what Prism says of this service,** in its model of the servers. After the
+  merge it is public. Before a merge that changes it, `pnpm --dir ../prism check-entry "$PWD"`
+  passes, and Jonas says yes, every time.
 - **Node comes from pnpm.** `package.json` pins it and pnpm downloads it. Run
   everything through `pnpm`: a bare `node` is the machine's own, which may be
   older.

@@ -331,6 +331,7 @@ how to release the hold.
 | `src/contract/`  | the shape of what the API takes and answers                 |
 | `src/server/`    | the API, the rules and the messages                         |
 | `src/web/`       | the styles of the one page, which only says what this is    |
+| `portfolio/`     | what the site with all my apps says of this one             |
 | `tests/`         | API tests (`*.test.ts`), page and image tests (`*.spec.ts`) |
 | `.github/`       | the pipeline, the same in every project                     |
 
