@@ -217,6 +217,12 @@ export const LISTS: Lists = {
       reads: 'state',
       keyHash: '630c9d3e78c57b6ca7579a08157a6ab0aa47f7935783e105d178e886743187a6',
     },
+    // Prometheus on vyoh-argus, every minute.
+    {
+      name: 'prometheus',
+      reads: 'metrics',
+      keyHash: '64ad2b60edff327c30ac9c577453c89b59f92a6b01ac1341a5378be1fd8d07bd',
+    },
   ],
   sites: SITES,
   page: {
