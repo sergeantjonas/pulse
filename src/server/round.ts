@@ -140,7 +140,9 @@ async function keepProblems(
     // Its whole can still be waiting to open.
     if (whole !== undefined && partOf === undefined) continue;
     if (partOf === undefined && board.stay.has(key)) {
-      const left = parts.filter((part) => !taken.has(keyOf(part)));
+      const left = parts.filter(
+        (part) => !taken.has(keyOf(part)) && !board.answering.has(keyOf(part)),
+      );
       if (left.length < parts.length) {
         await tx.update(problems).set({ parts: left }).where(eq(problems.id, id));
       }

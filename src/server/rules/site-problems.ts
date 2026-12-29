@@ -21,6 +21,7 @@ export function findSiteProblems(context: Context): void {
   /** Nobody knows now, so whatever was open about it stays that. */
   const isUnsure = (site: Watched) => ['unknown', 'late'].includes(stateOf(site));
   for (const site of sites.filter(isUnsure)) board.stay.add(site.key);
+  for (const site of sites) if (stateOf(site) === 'fine') board.answering.add(site.key);
 
   const give = (some: Iterable<Watched>, key: string) => {
     for (const site of [...some].filter((one) => left.has(one))) {
@@ -147,12 +148,14 @@ function causeInProject(site: Watched, { watched, states, board, world }: Contex
     const isSame = project === site.project && server === site.server;
     if (!isSame || signal === null) return false;
     const open = world.open.find((one) => one.key === key);
-    if (!board.problems.has(key) && !(board.stay.has(key) && open)) return false;
+    const isPart = open?.parts.some((part) => keyOf(part) === site.key) ?? false;
+    // Of one that only stays open nothing new is known, such as while its server is
+    // silent. So it explains what it did before, and not what went down after that.
+    if (!board.problems.has(key)) return board.stay.has(key) && isPart;
     if (name.type === 'gg.vyoh.container') return true;
     if (name.type !== 'gg.vyoh.deploy') return false;
     // It stays open until the next good deploy, also when the old version came back. So
     // it only explains what went down with it, or what it explained already.
-    const isPart = open?.parts.some((part) => keyOf(part) === site.key);
     return isPart || between(momentOf(signal), since) <= SAME_MOMENT;
   });
   return cause?.key;
