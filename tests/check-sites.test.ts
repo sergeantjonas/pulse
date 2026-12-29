@@ -151,7 +151,9 @@ describe('a site whose DNS', () => {
 
   test.for<[string, Answer, Answer, string | null]>([
     ['knows one address', ['127.0.0.1'], 'ENODATA', null],
-    ['has a second address that works', ['127.0.0.1'], ['::1'], null],
+    ['knows both kinds', ['127.0.0.1'], ['::1'], null],
+    // Nothing listens there, so it did try that one.
+    ['only knows IPv6', 'ENODATA', ['::1'], 'it gave no answer (ECONNREFUSED)'],
     ['only leads to a name without an address', [], [], 'it gave no answer (ENODATA)'],
     ['does so for one of the two', [], 'ENODATA', 'it gave no answer (ENODATA)'],
     ['does not know it', 'ENOTFOUND', 'ENOTFOUND', 'it gave no answer (ENOTFOUND)'],
