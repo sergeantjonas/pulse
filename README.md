@@ -179,6 +179,12 @@ Prometheus reads: disk and memory of each server, and memory, processor time and
 of each container. A server that is silent has none, so an old number never looks like a
 new one. Each name has a line that says what it is.
 
+It also gives how long each site of ours took to answer its last check: from the search for
+its address, over the new connection and its certificate, to the first of the answer. That
+answer can be a redirect, such as that of nginx to a sign-in. All sites are asked at the same
+moment, so a bit of the time is that of the others. A site that is down has none, and neither
+has one whose last check failed.
+
 A reader is in the same file as the senders, with the hash of its key, and its key opens either
 the state with the sites and the facts of before, or the numbers. The console reads the first. The numbers
 have no reader yet.

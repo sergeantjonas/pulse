@@ -40,6 +40,8 @@ let server: Server;
 let asked: string[] = [];
 /** What the server says for a path. "hangs" is never. */
 let answers: Record<string, number | 'hangs'> = {};
+/** How long it takes for each answer, in milliseconds. */
+let pause = 0;
 
 beforeAll(async () => {
   folder = await mkdtemp(join(tmpdir(), 'pulse-sites-'));
@@ -49,7 +51,9 @@ beforeAll(async () => {
     asked.push(`${request.headers.host} ${request.url}`);
     const answer = answers[request.url ?? ''] ?? 200;
     if (answer === 'hangs') return;
-    response.writeHead(answer, { location: 'https://login.example/' }).end('x'.repeat(100_000));
+    setTimeout(() => {
+      response.writeHead(answer, { location: 'https://login.example/' }).end('x'.repeat(100_000));
+    }, pause);
   });
   await new Promise<void>((done) => {
     server.listen(0, '127.0.0.1', done);
@@ -64,6 +68,7 @@ afterAll(async () => {
 beforeEach(async () => {
   asked = [];
   answers = {};
+  pause = 0;
   lists.sites = [];
   lists.senders = senders;
   server.setSecureContext(first);
@@ -108,6 +113,24 @@ test('asks each site for its own path, and does not follow a redirect', async ()
     receivedAt: START,
     nextBefore: new Date(START.getTime() + 3 * MINUTE),
   });
+});
+
+test('keeps how long a good answer took, and no time for another one', async () => {
+  pause = 20;
+  answers = { '/broken': 500, '/slow': 'hangs' };
+  await check([
+    { address: 'fine.example' },
+    { address: 'api.example', path: '/broken' },
+    { address: 'slow.example', path: '/slow' },
+  ]);
+
+  const kept = await db.select().from(signals).orderBy(signals.subject);
+  const [api, fine, slow] = kept.filter(({ type }) => type === 'gg.vyoh.site');
+  expect(api?.data).toEqual({ status: 500 });
+  expect(fine?.data).toEqual({ status: 200, answerMs: expect.any(Number) });
+  // A timer can end a bit early.
+  expect(fine?.data.answerMs).toBeGreaterThanOrEqual(15);
+  expect(slow?.data).toEqual({});
 });
 
 test('asks a project for /health, once a version of it is live', async () => {
