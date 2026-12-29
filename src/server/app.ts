@@ -10,11 +10,14 @@ import { LISTS, type Lists } from './lists.ts';
 import { type Discord, openChannel } from './messages/discord.ts';
 import { makeTeller, TIME_BETWEEN_TELLS } from './messages/tell.ts';
 import { metrics } from './metrics.ts';
+import { openPrometheus, type Prometheus } from './numbers/prometheus.ts';
+import { numbers } from './numbers/routes.ts';
 import { makePinger } from './outside-check.ts';
 import { past } from './past.ts';
 import { repeat } from './repeat.ts';
 import { doRound } from './round.ts';
 import { TIME_BETWEEN_CHECKS, TIME_BETWEEN_PINGS, TIME_BETWEEN_ROUNDS } from './rules/limits.ts';
+import { runs } from './runs.ts';
 import { state } from './state.ts';
 import { makeBoard, type StatusBoard, status } from './status.ts';
 
@@ -35,6 +38,8 @@ type PulseOptions = AppOptions & {
   discord?: Discord;
   /** The address of the check at healthchecks.io that mails when pulse cannot tell anything. */
   outsideCheck?: string;
+  /** Where the numbers of before are. Without it, nobody gets those. */
+  numbers?: Prometheus;
 };
 
 export function buildApp({
@@ -44,6 +49,7 @@ export function buildApp({
   board = makeBoard(),
   discord,
   outsideCheck,
+  numbers: prometheus,
   ...options
 }: PulseOptions = {}): Server {
   const app = createServer({
@@ -54,9 +60,12 @@ export function buildApp({
   const db = openDatabase(app, schema);
   app.register(facts(db, lists, now), { prefix: '/api' });
   app.register(past(db, lists), { prefix: '/api' });
+  app.register(runs(db, lists, now), { prefix: '/api' });
   app.register(state(db, lists), { prefix: '/api' });
   app.register(metrics(db, lists, now), { prefix: '/api' });
   app.register(status(board, lists, now), { prefix: '/api' });
+  const ask = prometheus && openPrometheus(prometheus);
+  app.register(numbers(db, lists, now, ask), { prefix: '/api' });
   if (hasRounds) {
     const round = async () => board.show(await doRound(db, lists, now()));
     app.register(repeat({ name: 'a round', do: round, pause: TIME_BETWEEN_ROUNDS }));

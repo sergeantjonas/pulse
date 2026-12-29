@@ -10,7 +10,10 @@
     "DISCORD_OWNER": "100000000000000000",
     // The ping address of the check at healthchecks.io that mails when neither pulse nor
     // the deployer on vyoh can tell the owner anything.
-    "OUTSIDE_CHECK": "https://hc-ping.com/00000000-0000-0000-0000-000000000000"
+    "OUTSIDE_CHECK": "https://hc-ping.com/00000000-0000-0000-0000-000000000000",
+    // What opens logs.vyoh.gg/read/numbers, for the graphs of the console. Its hash is in
+    // nginx/logs-read.keys of infra.
+    "NUMBERS_KEY": "0000000000000000000000000000000000000000000000000000000000000000"
   },
   "audience": "users" // "users", or "me" for a personal tool
 }

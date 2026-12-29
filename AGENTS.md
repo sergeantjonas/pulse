@@ -44,6 +44,10 @@ What is unusual here. The README has the commands and the layout.
 - **`tests/discord.ts` stands in for Discord.** No test and no check calls the real one.
 - **A word that can get more values is no `enum` in an answer,** such as `kind` and
   `why`. `pnpm verify` calls a new value there a break of the contract.
+- **The tests of the numbers start a real Prometheus** (`tests/prometheus.ts`), because the
+  questions are in its language. Its version follows `monitoring/numbers` in the platform repo by
+  hand. A change in `src/server/numbers/questions.ts` can make a month much slower: measure
+  that.
 - **`src/contract` uses `zod/mini`,** as in every project.
 - **Only `dependencies` reach the image.** What the server imports goes there.
 - **`.github/workflows/pipeline.yml` is the same in every project.** The
