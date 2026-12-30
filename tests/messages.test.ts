@@ -176,6 +176,79 @@ First: look at it in the console of Hetzner`,
     ]);
   });
 
+  test('of all sites of a server is part of what explains each of them', async () => {
+    world.out.failing.add('hello.vyoh.gg').add('notes.vyoh.gg');
+    await run(6);
+    expect(shows()).toEqual([expect.stringMatching(/^No site on vyoh answers\n/)]);
+
+    await failed('gg.vyoh.container', 'hello/app');
+    await failed('gg.vyoh.deploy', 'notes');
+    await run(1);
+    expect(shows()).toContain(
+      'Part of another problem now: No site on vyoh answers\nThat one: Container hello/app on vyoh stopped',
+    );
+  });
+
+  test('of no server that reports is part of the one that turns out to be down', async () => {
+    world.out.reporting.clear();
+    await run(9);
+    expect(shows()).toEqual([expect.stringMatching(/^No server reaches pulse\n/)]);
+
+    world.out.failing.add('hello.vyoh.gg').add('notes.vyoh.gg');
+    await run(6);
+    expect(shows()).toContain(
+      'Part of another problem now: No server reaches pulse\nThat one: Server vyoh is down',
+    );
+  });
+
+  test('of a sender that never came is gone when that leaves the list', async () => {
+    const forget = addSender('drill');
+    await round();
+    await pass(27 * HOUR);
+    expect(shows()).toContainEqual(expect.stringMatching(/^drill never reported\n/));
+
+    forget();
+    await run(1);
+    expect(shows()).toContainEqual(
+      expect.stringMatching(/^Closed after .*, because it no longer exists: drill never reported$/),
+    );
+  });
+
+  test('of all sites of a server is part of the one that is left, when that is down', async () => {
+    world.out.failing.add('hello.vyoh.gg').add('notes.vyoh.gg');
+    await run(6);
+    world.out.projects.vyoh = ['hello'];
+    await run(3);
+    expect(shows()).toContain(
+      'Part of another problem now: No site on vyoh answers\nThat one: hello.vyoh.gg is down',
+    );
+  });
+
+  test('of a database without a backup stays when its backups leave the list', async ({
+    onTestFinished,
+  }) => {
+    const { senders } = world.lists;
+    onTestFinished(() => {
+      world.lists.senders = senders;
+    });
+    world.out.databases.vyoh = ['hello', 'forgotten'];
+    await run(1);
+    await pass(27 * HOUR);
+    const title = 'The database forgotten on vyoh has no backup';
+    expect(shows()).toEqual([expect.stringMatching(`^${title}\n`)]);
+
+    world.lists.senders = senders.filter(({ source }) => source !== 'backups.vyoh');
+    await run(2);
+    expect(shows()).toEqual([expect.stringMatching(`^${title}\n`)]);
+
+    world.out.reporting.delete('vyoh');
+    world.lists.senders = senders.filter(({ server }) => server !== 'vyoh');
+    await run(2);
+    expect(shows()).toEqual([
+      expect.stringMatching(`^Closed after .*, because it no longer exists: ${title}$`),
+    ]);
+  });
+
   test('of something that is gone says so', async () => {
     await failed('gg.vyoh.deploy', 'notes');
     await run(1);

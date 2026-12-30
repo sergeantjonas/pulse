@@ -131,6 +131,33 @@ describe('several sites', () => {
     expect(await partsOf('group-down')).toEqual(['plex.example', 'requests.example']);
   });
 
+  test('of one server are over when one answers, and not when nobody looks', async () => {
+    breakSites(...VYOH);
+    await run(6);
+    world.out.isChecking = false;
+    await run(6);
+    world.out.projects.vyoh = ['hello'];
+    await run(3);
+    expect(await problems()).toContain('sites-down vyoh');
+
+    world.out.isChecking = true;
+    repairSites('hello.vyoh.gg');
+    await run(2);
+    expect(await problems()).toEqual([]);
+    expect(await history()).toContain('sites-down vyoh (solved)');
+  });
+
+  test('of one group are part of the one that is left, when that is down', async () => {
+    const { sites } = world.lists;
+    breakSites('plex.example', 'requests.example');
+    await run(6);
+    world.lists.sites = sites.filter(({ address }) => address !== 'requests.example');
+    await run(3);
+    world.lists.sites = sites;
+
+    expect(await history()).toEqual(['group-down media (part)', 'failed plex.example']);
+  });
+
   test('of different places are problems of their own', async () => {
     breakSites('plex.example', 'hello.vyoh.gg');
     await run(6);
@@ -332,6 +359,17 @@ describe('when nothing reaches pulse', () => {
     await run(9);
 
     expect(await problems()).toEqual(['server-down vyoh', 'deployer-silent vyoh-argus']);
+  });
+
+  test('that is part of the only server that is left on the list', async () => {
+    const { senders } = world.lists;
+    world.out.reporting.clear();
+    await run(9);
+    world.lists.senders = senders.filter(({ server }) => server !== 'vyoh');
+    await run(3);
+    world.lists.senders = senders;
+
+    expect(await history()).toEqual(['nothing-arrives (part)', 'deployer-silent vyoh-argus']);
   });
 
   test('a server that was silent before becomes part of it', async () => {

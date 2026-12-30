@@ -128,7 +128,9 @@ function findSignalProblems({ watched, states, board, network, mayFallSilent, wo
     });
   }
   // One that was never heard, and then was: solved, or part of what it said first.
-  for (const { source, type } of world.awaited) {
+  for (const { source, type, leftAt } of world.awaited) {
+    // One that left the list never reported, so that is gone, and not solved.
+    if (leftAt) continue;
     const key = keyOf({ source, type, subject: null });
     board.known.add(key);
     const first = watched.find(({ name }) => name.source === source && name.type === type);
@@ -210,6 +212,12 @@ function findServerProblems(context: Context) {
       opens: !(mayBeAll || network.mayBeCutOff || isSettling(undefined, due ?? world.now)),
     });
   }
+
+  // Still none of them reports, but now each has a cause of its own. So that did not end.
+  if (!nothingArrivesSince && !board.stay.has('nothing-arrives') && reports.every(isSilent)) {
+    const cause = reports.find(({ server = '' }) => down.has(server)) ?? reports[0];
+    if (cause) board.partOf.set('nothing-arrives', `server ${cause.server}`);
+  }
 }
 
 /** Whether the server is down, or only its deployer. Its sites say so, and nothing else can. */
@@ -233,11 +241,12 @@ function findDatabaseProblems({ watched, states, board, world }: Context) {
     const rounds = watched.find(
       (one) => one.name.type === 'gg.vyoh.backups' && one.server === server,
     );
+    // Without its server on the list, nothing would ever close it.
+    if (!watched.some((one) => isReport(one) && one.server === server)) continue;
     board.known.add(key);
-    // Before the backups report at all, nothing can be said about one database.
-    if (!rounds) continue;
-    // One that no report names may be removed, or that report was not complete.
-    if (leftAt || states.of(rounds).state !== 'fine' || !rounds.signal) {
+    // One that no report names may be removed, or that report was not complete. And without
+    // good rounds, nothing can be said about one database.
+    if (leftAt || !rounds?.signal || states.of(rounds).state !== 'fine') {
       board.stay.add(key);
       continue;
     }
