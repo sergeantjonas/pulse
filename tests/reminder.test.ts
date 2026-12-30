@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, test } from 'vitest';
+import { MESSAGES } from '../src/server/messages/table.ts';
 import { DAY, HOUR, MINUTE } from '../src/server/rules/time.ts';
 import { makeTelling } from './telling.ts';
 
@@ -50,6 +51,7 @@ describe('the reminder', () => {
     await failed('gg.vyoh.deploy', 'hello');
     await failed('gg.vyoh.container', 'hello/app');
     await failed('gg.vyoh.container', 'notes/app');
+    await run(1);
     await untilMorning();
     await run(3);
     expect(shows()[1]).toBe(
@@ -85,6 +87,102 @@ describe('the reminder', () => {
     discord.works();
     await run(2);
     expect(shows()[2]).toBe('Still open\n- The deploy of hello failed, since 10 Jan 13:00');
+  });
+
+  test('leaves out what was told in the last 10 minutes, and nothing older', async () => {
+    // To 8:45 in Brussels.
+    await pass(19 * HOUR + 45 * MINUTE);
+    await failed('gg.vyoh.deploy', 'hello');
+    await run(9);
+    await failed('gg.vyoh.deploy', 'notes');
+    await run(10);
+    expect(shows().at(-1)).toBe('Still open\n- The deploy of hello failed, since 08:45');
+  });
+
+  describe('and a message that waits for the same hour', () => {
+    const hours = { from: 9, until: 21 };
+    beforeEach(() =>
+      setRows({ 'gg.vyoh.deploy failed': { ...MESSAGES['gg.vyoh.deploy failed'], hours } }),
+    );
+    const TOLD = 'The deploy of hello failed';
+    /** It is 9:00, and the messages leave right before the first round. */
+    async function nineOClock() {
+      world.wait(MINUTE);
+      await world.tell();
+      await run(15);
+    }
+
+    test('are not both sent, and the next day the reminder names it', async () => {
+      // 21:01 in Brussels.
+      await pass(8 * HOUR + MINUTE);
+      await failed('gg.vyoh.deploy', 'hello');
+      await pass(12 * HOUR - 3 * MINUTE);
+      await run(1);
+      expect(notified()).toEqual([]);
+      await nineOClock();
+      expect(notified()).toEqual([TOLD]);
+
+      await pass(DAY - 16 * MINUTE);
+      await run(3);
+      expect(notified()).toEqual([TOLD, 'Still open']);
+    });
+
+    test.each([
+      ['the message', nineOClock],
+      ['the round', () => run(15)],
+    ])('are not both sent for what came back in the evening, with %s first', async (_, atNine) => {
+      // 20:30 in Brussels, and it fails again at 21:05.
+      await pass(7.5 * HOUR);
+      await failed('gg.vyoh.deploy', 'hello');
+      await run(5);
+      await good('gg.vyoh.deploy', 'hello');
+      await run(30);
+      await failed('gg.vyoh.deploy', 'hello');
+      await run(1);
+      await pass(12 * HOUR - 8 * MINUTE);
+      await run(1);
+      expect(notified()).toEqual([TOLD]);
+      await atNine();
+      expect(notified()).toEqual([TOLD, TOLD]);
+    });
+
+    test('are both sent when the message left the evening before', async () => {
+      await pass(7.5 * HOUR);
+      await failed('gg.vyoh.deploy', 'hello');
+      await run(5);
+      await pass(12.5 * HOUR - 7 * MINUTE);
+      // The message changes for this, and that tells nobody.
+      await failed('gg.vyoh.deploy', 'hello', 'the migration failed');
+      await run(1);
+      await nineOClock();
+      expect(notified()).toEqual([TOLD, 'Still open']);
+    });
+
+    test.each([
+      ['a first message', false],
+      ['one for what came back', true],
+    ])('do not both stay away when Discord refuses %s', async (_, comesBack) => {
+      await pass(7.5 * HOUR);
+      if (comesBack) {
+        await failed('gg.vyoh.deploy', 'hello');
+        await run(1);
+        await good('gg.vyoh.deploy', 'hello');
+      }
+      await run(35);
+      discord.fail(({ method, content }) =>
+        method === 'POST' && !content.includes('Still open') ? { status: 400 } : undefined,
+      );
+      await failed('gg.vyoh.deploy', 'hello');
+      await run(1);
+      await pass(12 * HOUR - 9 * MINUTE);
+      await run(6);
+      // On the first morning Discord may still take it.
+      expect(notified()).not.toContain('Still open');
+      // To 8:58, so that a night passes in which nothing waits.
+      await pass(DAY - 6 * MINUTE);
+      await run(3);
+      expect(notified()).toContain('Still open');
+    });
   });
 
   test('names one that Discord refuses for good', async () => {
