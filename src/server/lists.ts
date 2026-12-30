@@ -210,6 +210,12 @@ export const LISTS: Lists = {
       keyHash: '4db73c7840908fe837aceb59388a887b5150f20794876e33c19aa9729b50e294',
       types: { 'gg.vyoh.update-bot': { nextBefore: true } },
     },
+    {
+      source: 'prism',
+      server: 'vyoh',
+      keyHash: '2f8d711869e635e4d6864520671ad46981f036ba3224750560af7b277eeb2f3b',
+      types: { 'gg.vyoh.collecting': { nextBefore: true } },
+    },
   ],
   readers: [
     {
