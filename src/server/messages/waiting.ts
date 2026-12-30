@@ -30,7 +30,7 @@ export async function lookAtWaiting(db: Db, lists: Lists, now: Date) {
   return {
     since: sinceOf(oldest),
     count: waiting.length,
-    // Of a change, such as "Solved after 5 min: …", the title alone would say the opposite.
+    // The title stays when a problem is over, so of such a change it would say the opposite.
     titles: waiting.slice(0, MOST_TITLES).map(({ text }) => text.split('\n')[0] ?? ''),
   };
 }

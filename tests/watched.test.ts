@@ -56,9 +56,7 @@ describe('the deployer that watches pulse hears', () => {
       since,
       count: 2,
       titles: [
-        expect.stringMatching(
-          /^Solved after \d min: Container hello\/app on vyoh does not stay up$/,
-        ),
+        expect.stringMatching(/^Container hello\/app on vyoh runs again, after \d min$/),
         'The deploy of notes failed',
       ],
     });
@@ -187,13 +185,13 @@ describe('the check outside', () => {
     ping = makePinger(db as never, lists, address, log as never);
     await ping(now());
     await run(9);
-    expect(shows()).toEqual([expect.stringMatching(/^Solved after \d+ min: pulse cannot/)]);
+    expect(shows()).toEqual([expect.stringMatching(/^pulse can use .* again, after \d+ min$/)]);
     // That one has a wrong address of its own, or it would have heard by now.
     await run(3);
     expect(notified()).toEqual([title, 'deployer.vyoh cannot use healthchecks.io']);
     await good('gg.vyoh.way-out', subject);
     await run(1);
-    expect(shows()[1]).toMatch(/^Solved after \d min: deployer\.vyoh cannot/);
+    expect(shows()[1]).toMatch(/^deployer\.vyoh can use .* again, after \d min$/);
   });
 
   test('that the deployer cannot use is one problem, also when pulse cannot either', async () => {

@@ -249,12 +249,14 @@ It comes from pulse's own database, so it answers without Prometheus too.
 ## Messages
 
 Every problem gives one message at Discord with a mention of the owner. It changes to
-"Solved after 2 h 10 min: …" when the problem is over, and a change notifies nobody.
+what is so now when the problem is over, such as "id.vyoh.gg is up again, after 2 h 10 min". A
+change notifies nobody.
 
 **What is sent is one table,** in [`src/server/messages/table.ts`](src/server/messages/table.ts).
 A row says whether there is a message, whether it mentions the owner, between which hours
-it may leave, and its text. No other place decides about a message or holds a text of one.
-A new type of fact or a new kind of problem does not compile without its rows.
+it may leave, its text, and what it says once the problem is over. No other place decides
+about a message or holds a text of one. A new type of fact or a new kind of problem does not
+compile without its rows.
 
 - **A row with `send: 'no'`** only stops the message. The problem stays in the state, where
   `message` is then `none`.

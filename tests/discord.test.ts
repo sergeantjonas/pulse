@@ -28,13 +28,13 @@ describe('while Discord is away', () => {
     // Also when pulse starts again meanwhile.
     world.restart();
     await run(30);
-    expect(notified()).toEqual(['Container hello/app on vyoh does not stay up']);
+    expect(notified()).toEqual(['Container hello/app on vyoh stopped']);
     expect(await told()).toEqual(['waiting']);
 
     discord.works();
     await run(2);
     expect(shows()).toEqual([
-      'Solved after 1 min: Container hello/app on vyoh does not stay up',
+      'Container hello/app on vyoh runs again, after 1 min',
       `The deploy of hello failed\nReason: it did not start\n${DEPLOYER}`,
     ]);
     expect((await state()).missed).toMatchObject([{ kind: 'failed', subject: 'notes' }]);
@@ -129,7 +129,7 @@ test.each([
 
   expect(shows()).toEqual([
     expect.stringMatching(/^The deploy of hello failed/),
-    expect.stringMatching(/^Solved after .* of notes failed$/),
+    expect.stringMatching(/^The deploy of notes works again, after /),
   ]);
 });
 
@@ -197,7 +197,7 @@ test('a problem that ends while its message is on its way is still solved', asyn
   await world.startTeller(slow)(now());
   await world.tell();
 
-  expect(shows()).toEqual(['Solved after 1 min: The deploy of hello failed']);
+  expect(shows()).toEqual(['The deploy of hello works again, after 1 min']);
   expect((await state()).missed).toEqual([]);
 });
 
@@ -221,7 +221,9 @@ describe('while pulse is cut off', () => {
     expect(shows()).toEqual(
       [
         expect.stringContaining('The deploy of hello failed'),
-        expect.stringMatching(/^Solved after \d+ min: Pulse reaches nothing/),
+        expect.stringMatching(
+          /^Pulse reaches the network outside vyoh-argus again, after \d+ min$/,
+        ),
       ].reverse(),
     );
   });

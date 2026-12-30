@@ -4,8 +4,8 @@ import { certificateOf } from '../rules/certificates.ts';
 import { dueOf, isClockOff, isLive } from '../rules/fact.ts';
 import { between } from '../rules/time.ts';
 import { keyOf, type Signal } from '../rules/world.ts';
-import { fill, join, own, type Places, plain } from './fill.ts';
-import type { Ending, ProblemRow, Row, Table } from './table.ts';
+import { fill, join, own, type Places, plain, type Shown } from './fill.ts';
+import type { Ending, ProblemRow, Row, RowOfProblem, Table } from './table.ts';
 import { showDuration, showTime } from './times.ts';
 
 type Problem = typeof problems.$inferSelect;
@@ -16,9 +16,27 @@ type Words = Pick<typeof messages.$inferSelect, 'title' | 'text'>;
 const LONGEST_NAME = 100;
 const name = (value: string | null | undefined) => plain(value ?? '', LONGEST_NAME) || null;
 
+/**
+ * A container is called after its project and its own name there. Those of the platform say
+ * the same twice: "platform_keycloak/keycloak" is "keycloak".
+ */
+function nameOf(type: string | undefined, subject: string | null): Shown | null {
+  if (type !== 'gg.vyoh.container' || subject === null) return name(subject);
+  const [project, service] = subject.replace(/^platform_/, '').split('/');
+  return name(service === undefined || service === project ? project : `${project}/${service}`);
+}
+
 /** The row of the table that a message says it comes from. */
 export const rowOf = (table: Table, row: string): Row =>
   (table as Partial<Record<string, Row>>)[row] ?? table.other;
+
+/** What is known of a problem for as long as it is kept, so also once it is over. */
+const lastingOf = ({ subject, server, parts: [first] }: Problem) => ({
+  name: nameOf(first?.type, subject),
+  server: name(server),
+  sender: name(first?.source),
+  type: name(first?.type),
+});
 
 /** Which row tells about a problem, and what it says now. */
 export function wordsOf(problem: Problem, signals: Signal[], lists: Lists, now: Date) {
@@ -34,10 +52,7 @@ export function wordsOf(problem: Problem, signals: Signal[], lists: Lists, now: 
   const time = (moment: Date | null | undefined) => moment && own(showTime(moment, now));
   const due = signal ? dueOf(signal) : problem.since;
   const places: Places = {
-    name: name(problem.subject),
-    server: name(problem.server),
-    sender: name(first?.source),
-    type: name(first?.type),
+    ...lastingOf(problem),
     reason: signal?.text ? plain(signal.text) : null,
     since: time(problem.since) ?? null,
     opened: time(problem.openedAt) ?? null,
@@ -71,7 +86,7 @@ function rowFor({ kind, parts }: Problem, signal: Signal | undefined): ProblemRo
 export function wordsOfGood({ type, subject, source, text }: Fact, lists: Lists) {
   const row = `${type} good`;
   const places = {
-    name: name(subject),
+    name: nameOf(type, subject),
     server: name(senderOf(lists, source)?.server),
     sender: name(source),
     reason: text ? plain(text) : null,
@@ -79,22 +94,28 @@ export function wordsOfGood({ type, subject, source, text }: Fact, lists: Lists)
   return { row, ...write(rowOf(lists.messages, row), places) };
 }
 
+/** Of a row that this version does not know, the one for all others says it. */
+const overOf = (table: Table, row: string): string =>
+  (table as Partial<Record<string, Partial<RowOfProblem>>>)[row]?.over ?? table.other.over;
+
 /** What a message becomes when its problem is over. Null when it stays as it is. */
 export function wordsOfEnd(
-  { ending, openedAt, closedAt }: Problem,
-  title: string,
+  problem: Problem,
+  { row: from, title }: Pick<typeof messages.$inferSelect, 'row' | 'title'>,
   whole: string | null,
   table: Table,
 ): Words | null {
+  const { ending, openedAt, closedAt } = problem;
   // An ending of a later version, after going back to this one, is one too.
   const row = table[ending ?? 'solved'] ?? table.solved;
   if (row.send === 'no' || !closedAt) return null;
   const places = {
     duration: own(showDuration(between(openedAt, closedAt))),
     title: own(title),
+    over: fill(overOf(table, from), lastingOf(problem)),
     whole: whole === null ? null : own(whole),
   };
-  // The title stays, so a problem that comes back is not "Solved after" twice.
+  // The title stays, for a problem that comes back and for the reminder.
   return { title, text: write(row, places).text };
 }
 
