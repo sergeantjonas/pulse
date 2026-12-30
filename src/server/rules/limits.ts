@@ -39,6 +39,11 @@ export const COMES_BACK_WITHIN = HOUR;
 /** And when it is still open after this long, a new message takes the place of that. */
 export const TOLD_AGAIN_AFTER = 10 * MINUTE;
 
+/** For this long after its hour began, a message that waited for that hour is news. */
+export const JUST_NOW = 10 * MINUTE;
+/** From 21 to 9 h, and an hour more when the clocks go back. */
+export const LONGEST_NIGHT = 13 * HOUR + JUST_NOW;
+
 /** A message that waits this long at Discord is told by the deployer on `vyoh`. */
 export const WAITS_TOO_LONG = 15 * MINUTE;
 /** The check outside gives this three times before it sends its mail. */

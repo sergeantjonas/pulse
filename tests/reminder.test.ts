@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, test } from 'vitest';
+import { MESSAGES } from '../src/server/messages/table.ts';
 import { DAY, HOUR, MINUTE } from '../src/server/rules/time.ts';
 import { makeTelling } from './telling.ts';
 
@@ -85,6 +86,25 @@ describe('the reminder', () => {
     discord.works();
     await run(2);
     expect(shows()[2]).toBe('Still open\n- The deploy of hello failed, since 10 Jan 13:00');
+  });
+
+  test('leaves out what was told right before it, and names that the next day', async () => {
+    const hours = { from: 9, until: 21 };
+    setRows({ 'gg.vyoh.deploy failed': { ...MESSAGES['gg.vyoh.deploy failed'], hours } });
+    // To 8:30 in Brussels.
+    await pass(19.5 * HOUR);
+    await failed('gg.vyoh.deploy', 'hello');
+    await run(29);
+    // It is 9:00, and the message leaves before the first round.
+    world.wait(MINUTE);
+    await world.tell();
+    expect(notified()).toEqual(['The deploy of hello failed']);
+    await run(15);
+    expect(notified()).toHaveLength(1);
+
+    await pass(DAY - 16 * MINUTE);
+    await run(3);
+    expect(notified()).toEqual(['The deploy of hello failed', 'Still open']);
   });
 
   test('names one that Discord refuses for good', async () => {
