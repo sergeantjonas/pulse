@@ -41,6 +41,8 @@ export const TOLD_AGAIN_AFTER = 10 * MINUTE;
 
 /** What was told this short ago is no news for the reminder. */
 export const JUST_NOW = 10 * MINUTE;
+/** What waits longer than this waited a whole day for Discord, also when summer begins. */
+export const WAITED_A_DAY = 23 * HOUR;
 
 /** A message that waits this long at Discord is told by the deployer on `vyoh`. */
 export const WAITS_TOO_LONG = 15 * MINUTE;

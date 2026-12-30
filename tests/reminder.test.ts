@@ -178,7 +178,8 @@ describe('the reminder', () => {
       await run(6);
       // On the first morning Discord may still take it.
       expect(notified()).not.toContain('Still open');
-      await pass(DAY);
+      // To 8:58, so that a night passes in which nothing waits.
+      await pass(DAY - 6 * MINUTE);
       await run(3);
       expect(notified()).toContain('Still open');
     });

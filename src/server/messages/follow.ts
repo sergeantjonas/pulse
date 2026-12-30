@@ -2,8 +2,14 @@ import { and, desc, eq, gte, isNotNull, isNull } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { Transaction } from '../db/open.ts';
 import { messages, problems, self } from '../db/schema.ts';
-import { COMES_BACK_WITHIN, JUST_NOW, TOLD_AGAIN_AFTER, WAITS_TOO_LONG } from '../rules/limits.ts';
-import { after, between, DAY } from '../rules/time.ts';
+import {
+  COMES_BACK_WITHIN,
+  JUST_NOW,
+  TOLD_AGAIN_AFTER,
+  WAITED_A_DAY,
+  WAITS_TOO_LONG,
+} from '../rules/limits.ts';
+import { after, between } from '../rules/time.ts';
 import type { World } from '../rules/world.ts';
 import type { Hours } from './table.ts';
 import { dayOf, isWithin } from './times.ts';
@@ -49,8 +55,8 @@ const isKnown = (message: Message | null, now: Date) =>
 const isStuck = (message: Message | null, now: Date) =>
   !!message &&
   ((message.waitsSince !== null && between(message.waitsSince, now) > WAITS_TOO_LONG) ||
-    (message.replaceAt !== null && between(message.replaceAt, now) > DAY) ||
-    (message.discordId === null && between(message.createdAt, now) > DAY));
+    (message.replaceAt !== null && between(message.replaceAt, now) > WAITED_A_DAY) ||
+    (message.discordId === null && between(message.createdAt, now) > WAITED_A_DAY));
 
 /** Gives the title of its message, or null when there is none. */
 async function followOpen(
