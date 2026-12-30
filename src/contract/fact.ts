@@ -69,6 +69,7 @@ const fact = <Type extends string, Data extends z.core.$ZodLooseShape>(
 export const OUTSIDE_CHECK = 'healthchecks.io';
 const COPIES = 'Backblaze';
 const UPDATE_BOT = 'vyoh-updates';
+const PORTFOLIO = 'prism';
 const WAYS_OUT = ['Discord', OUTSIDE_CHECK];
 
 /** What `POST /api/facts` takes: one of these, each with the fields that pulse reads. */
@@ -140,6 +141,12 @@ export const factSchema = z.discriminatedUnion(
       'The App that opens the pull requests with updates: "vyoh-updates".',
       {},
       (subject) => subject === UPDATE_BOT,
+    ),
+    fact(
+      'gg.vyoh.collecting',
+      'The site that collects the apps from their repos: "prism".',
+      {},
+      (subject) => subject === PORTFOLIO,
     ),
     fact(
       'gg.vyoh.way-out',

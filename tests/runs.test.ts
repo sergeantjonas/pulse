@@ -50,6 +50,10 @@ test('leaves out how something is, and what a deployer says of a site that was l
   for (const result of ['live', 'down', 'back']) {
     await send(fact('deployer.vyoh', 'gg.vyoh.deploy', 'hello', { data: { result } }));
   }
+  // Every hour, so in a month there would be 720.
+  const forget = world.addSender('prism');
+  await send(fact('prism', 'gg.vyoh.collecting', 'prism'));
+  forget();
   const own = [SITE, CERTIFICATE, DISK, COLLECTOR].map((type) => ({
     ...{ source: OWN_SOURCE, id: type, type, subject: 'vyoh', time: world.now() },
     ...{ outcome: 'ok' as const, nextBefore: null, text: null, data: {} },
