@@ -12,8 +12,20 @@ import { after, DAY, earliest } from './rules/time.ts';
 const HOW_FAR = 30 * DAY;
 const DEPLOY = 'gg.vyoh.deploy';
 const BACKUPS = 'gg.vyoh.backups';
-/** How something is, and not what was done. All others are runs, also a type that comes later. */
-const NO_RUNS = ['gg.vyoh.server', 'gg.vyoh.container', SITE, CERTIFICATE, DISK, COLLECTOR];
+const COLLECTING = 'gg.vyoh.collecting';
+/**
+ * How something is, and not what was done. All others are runs, also a type that comes later.
+ * The collecting is every hour, and would be nearly all of the answer.
+ */
+const NO_RUNS = [
+  'gg.vyoh.server',
+  'gg.vyoh.container',
+  SITE,
+  CERTIFICATE,
+  DISK,
+  COLLECTOR,
+  COLLECTING,
+];
 
 /** What was done in the last 30 days, for the marks in the graphs. */
 export const runs = (db: Db, lists: Lists, now: () => Date) => async (app: Server) => {

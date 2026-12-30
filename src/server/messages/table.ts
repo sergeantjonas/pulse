@@ -55,6 +55,9 @@ const SYSTEM_UPDATES =
 const CHECK_UPDATES = 'First: `sudo journalctl --unit check-updates --lines 20` on {server}';
 const UPDATE_BOT =
   'First: `gh run list --workflow updates.yml --repo sergeantjonas/platform` on the laptop';
+// Without the visits: with two lines for each, they are nearly all of its log.
+const COLLECTING =
+  'First: `docker logs prism-app-1 2>&1 | grep -v \'"level":30\' | tail -n 30` on {server}';
 const CONTAINERS = 'First: `docker ps --all` on {server}';
 // Never without a word before it: a sender could write "First: ..." there.
 const REASON = 'Reason: {reason}';
@@ -188,6 +191,21 @@ export const MESSAGES: Table = {
     title: 'The update bot did not run',
     over: 'The update bot ran again',
     text: `${LATE}\n${UPDATE_BOT}`,
+  },
+  'gg.vyoh.collecting good': { send: 'no', title: 'Prism collected every app' },
+  'gg.vyoh.collecting failed': {
+    send: 'mention',
+    hours: BY_DAY,
+    title: 'Prism could not collect every app',
+    over: 'Prism collects every app again',
+    text: `${REASON}\n[Last good one: {lastGood}.]\nWhat the site already shows stays.\n${COLLECTING}`,
+  },
+  'gg.vyoh.collecting late': {
+    send: 'mention',
+    hours: BY_DAY,
+    title: 'Prism did not collect the apps',
+    over: 'Prism collected the apps again',
+    text: `${LATE}\n${COLLECTING}`,
   },
   'gg.vyoh.way-out good': { send: 'no', title: '{sender} can use {name} again' },
   'gg.vyoh.way-out failed': {

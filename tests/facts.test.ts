@@ -46,6 +46,26 @@ test('keeps a text that only names what Postgres refuses', async () => {
   expect(await db.select().from(facts)).toHaveLength(1);
 });
 
+test('takes the collecting as Prism sends it', async ({ onTestFinished }) => {
+  onTestFinished(world.addSender('prism'));
+  const time = world.now().toISOString();
+  await send({
+    specversion: '1.0',
+    id: `prism/${time}`,
+    source: 'prism',
+    type: 'gg.vyoh.collecting',
+    subject: 'prism',
+    time,
+    data: {
+      outcome: 'failed',
+      nextBefore: world.inFuture(2.5 * HOUR),
+      text: 'engram: story.md is wrong or missing.',
+    },
+  } as never);
+
+  expect(await db.select().from(facts)).toMatchObject([{ type: 'gg.vyoh.collecting' }]);
+});
+
 test('takes the content type of the standard as well', async () => {
   const response = await world.app.inject({
     method: 'POST',
@@ -130,6 +150,12 @@ test.each([
   [
     'about another bot',
     { ...backups(), type: 'gg.vyoh.update-bot', subject: 'elsewhere' },
+    'backups.vyoh',
+    400,
+  ],
+  [
+    'about the collecting of another site',
+    { ...backups(), type: 'gg.vyoh.collecting', subject: 'elsewhere' },
     'backups.vyoh',
     400,
   ],

@@ -1119,6 +1119,84 @@
                       "type": {
                         "type": "string",
                         "enum": [
+                          "gg.vyoh.collecting"
+                        ]
+                      },
+                      "subject": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "description": "The site that collects the apps from their repos: \"prism\"."
+                      },
+                      "data": {
+                        "type": "object",
+                        "properties": {
+                          "outcome": {
+                            "type": "string",
+                            "enum": [
+                              "ok",
+                              "failed",
+                              "skipped"
+                            ],
+                            "description": "\"skipped\" when the sender decided not to act."
+                          },
+                          "nextBefore": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "The time before which the next fact of this kind has to come."
+                          },
+                          "text": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 500,
+                            "description": "Why it failed or was skipped. Needed for both, and shown as plain text. Cut a longer one, and not in the middle of an emoji: half a character is refused."
+                          }
+                        },
+                        "required": [
+                          "outcome"
+                        ],
+                        "additionalProperties": {}
+                      }
+                    },
+                    "required": [
+                      "specversion",
+                      "id",
+                      "source",
+                      "time",
+                      "type",
+                      "subject",
+                      "data"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "specversion": {
+                        "type": "string",
+                        "enum": [
+                          "1.0"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "description": "With the source it is unique, so sending it again is no harm."
+                      },
+                      "source": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "description": "The sender, as the list of pulse calls it."
+                      },
+                      "time": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "When it happened, by the clock of the sender."
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
                           "gg.vyoh.way-out"
                         ]
                       },
@@ -2271,7 +2349,7 @@
                           "databases"
                         ]
                       },
-                      "description": "The deploys and the jobs of the last 30 days, the newest first. A job is all that is not about how a server, a container, a site, a certificate, a disk or a collector is."
+                      "description": "The deploys and the jobs of the last 30 days, the newest first. A job is all that is not about how a server, a container, a site, a certificate, a disk or a collector is. The collecting of Prism, which is every hour, is left out too."
                     }
                   },
                   "required": [

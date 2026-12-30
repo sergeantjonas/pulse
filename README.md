@@ -88,6 +88,13 @@ first says when it comes again.
 **The update bot** runs on GitHub, so it is on no server. After each run it sends
 `gg.vyoh.update-bot`, which says when the next planned one has to be heard.
 
+**Prism** collects the apps from their repos every hour, and sends `gg.vyoh.collecting` after
+each round, for all apps together. A fault that stays comes again every hour under a new id, and
+stays one problem and one message, which waits until 9 when it opens at night. These are not in
+`GET /api/runs`: they would be nearly all of it. Prism joins the list on the day that it goes
+live. Its entry names its `server`, because the message says where to look, and a server that is
+silent explains why Prism is.
+
 **A new sender** is a pull request here, in [`src/server/lists.ts`](src/server/lists.ts).
 Make its key, keep that at the sender, and put only the hash in the list:
 

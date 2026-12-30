@@ -28,6 +28,7 @@ export const SENDERS: Omit<Sender, 'keyHash'>[] = ['vyoh', 'vyoh-argus'].flatMap
 const OTHERS: Omit<Sender, 'keyHash'>[] = [
   { source: 'drill', types: { 'gg.vyoh.drill': { nextBefore: true } } },
   { source: 'update-bot', types: { 'gg.vyoh.update-bot': { nextBefore: true } } },
+  { source: 'prism', server: 'vyoh', types: { 'gg.vyoh.collecting': { nextBefore: true } } },
   {
     source: 'scripts.vyoh-argus',
     server: 'vyoh-argus',
@@ -112,6 +113,7 @@ export function makeWorld(change: Partial<Lists> = {}) {
       'gg.vyoh.system-updates': { nextBefore: inFuture(DAY) },
       'gg.vyoh.restart': {},
       'gg.vyoh.update-bot': { nextBefore: inFuture(DAY) },
+      'gg.vyoh.collecting': { nextBefore: inFuture(2.5 * HOUR) },
       'gg.vyoh.container': {},
       'gg.vyoh.deploy': {},
       'gg.vyoh.restore': { dumpedAt: now.toISOString() },

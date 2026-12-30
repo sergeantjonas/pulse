@@ -105,6 +105,69 @@ First: \`gh run list --workflow updates.yml --repo sergeantjonas/platform\` on t
     expect(shows()[0]).toMatch(/^The update bot works again, after \d+ min$/);
   });
 
+  test('of the collecting is told once, however often it comes under a new id', async ({
+    onTestFinished,
+  }) => {
+    onTestFinished(addSender('prism'));
+    const tell = (data = {}) => send(fact('prism', 'gg.vyoh.collecting', 'prism', { data }));
+    await tell();
+    for (const text of ['a: a file is too large.', 'a: a file is too large.', 'a: no font.']) {
+      await pass(HOUR);
+      await tell({ outcome: 'failed', text });
+      await run(1);
+    }
+    expect(notified()).toEqual(['Prism could not collect every app']);
+    expect(shows()).toEqual([
+      `Prism could not collect every app
+Reason: a: no font.
+Last good one: 13:00.
+What the site already shows stays.
+First: \`docker logs prism-app-1 2>&1 | grep -v '"level":30' | tail -n 30\` on vyoh`,
+    ]);
+
+    await pass(HOUR);
+    await tell();
+    await run(1);
+    expect(shows()).toEqual([
+      expect.stringMatching(/^Prism collects every app again, after 3 h( \d+ min)?$/),
+    ]);
+    expect(notified()).toHaveLength(1);
+  });
+
+  test('of the collecting that failed at night waits until 9', async ({ onTestFinished }) => {
+    onTestFinished(addSender('prism'));
+    // 23:00.
+    await pass(10 * HOUR);
+    const data = { outcome: 'failed', text: 'a: no font.', nextBefore: inFuture(DAY) } as const;
+    await send(fact('prism', 'gg.vyoh.collecting', 'prism', { data }));
+    await pass(9 * HOUR + 58 * MINUTE);
+    expect(notified()).toEqual([]);
+    await run(3);
+    expect(notified()).toEqual(['Prism could not collect every app']);
+  });
+
+  test('of the collecting that stays away waits until 9', async ({ onTestFinished }) => {
+    onTestFinished(addSender('prism'));
+    const tell = () => send(fact('prism', 'gg.vyoh.collecting', 'prism'));
+    // 23:00.
+    await pass(10 * HOUR);
+    await tell();
+    await pass(9 * HOUR + 58 * MINUTE);
+    expect(await world.problems()).toEqual(['late prism']);
+    expect(notified()).toEqual([]);
+
+    await run(3);
+    expect(notified()).toEqual(['Prism did not collect the apps']);
+    expect(shows()).toEqual([
+      `Prism did not collect the apps
+Expected before 01:30. Last good one: 10 Jan 23:00.
+First: \`docker logs prism-app-1 2>&1 | grep -v '"level":30' | tail -n 30\` on vyoh`,
+    ]);
+    await tell();
+    await run(1);
+    expect(shows()).toEqual([expect.stringMatching(/^Prism collected the apps again, after /)]);
+  });
+
   test('of a restart waits until 9, and one of the updates beside it does not', async ({
     onTestFinished,
   }) => {
