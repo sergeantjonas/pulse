@@ -112,6 +112,19 @@ export function findSiteProblems(context: Context): void {
     });
   }
 
+  // One of several sites is over when one of them answers. When none does, others explain them now.
+  for (const { key, kind, subject } of world.open) {
+    if (kind !== 'sites-down' && kind !== 'group-down') continue;
+    if (board.problems.has(key) || board.partOf.has(key) || board.stay.has(key)) continue;
+    const members = sites.filter(
+      ({ server, group }) => (kind === 'sites-down' ? server : group) === subject,
+    );
+    if (members.some((site) => stateOf(site) === 'fine')) continue;
+    const down = members.find((site) => stateOf(site) === 'failed');
+    if (down) board.partOf.set(key, board.partOf.get(down.key) ?? down.key);
+    else if (members.length > 0) board.stay.add(key);
+  }
+
   // What was part of something stays that until a check says more.
   const explained = new Set<string>();
   for (const { key, parts } of world.open.filter((one) => one.key !== 'checks')) {
