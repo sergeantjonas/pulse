@@ -216,6 +216,8 @@ export const messages = pgTable(
     sentText: text('sent_text'),
     /** What Discord calls it. Null until Discord took it. */
     discordId: text('discord_id'),
+    /** When the owner was told. A change of the message does not count. */
+    toldAt: moment('told_at'),
     /** When a new message takes its place: the problem came back, and nobody was told. */
     replaceAt: moment('replace_at'),
     /** The one at Discord whose place was taken, until that is removed. */

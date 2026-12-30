@@ -66,7 +66,11 @@ export function makeTeller(db: Db, lists: Lists, channel: Channel, log: Server['
       refused.delete(message.id);
       await db
         .update(messages)
-        .set({ ...step.done(answer), waitsSince: null })
+        .set({
+          ...step.done(answer),
+          ...(step.name === 'new' && { toldAt: now }),
+          waitsSince: null,
+        })
         .where(eq(messages.id, message.id));
       if (step.name !== 'looked') log.info(about, 'told Discord');
     }

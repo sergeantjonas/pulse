@@ -51,6 +51,7 @@ describe('the reminder', () => {
     await failed('gg.vyoh.deploy', 'hello');
     await failed('gg.vyoh.container', 'hello/app');
     await failed('gg.vyoh.container', 'notes/app');
+    await run(1);
     await untilMorning();
     await run(3);
     expect(shows()[1]).toBe(
@@ -88,23 +89,59 @@ describe('the reminder', () => {
     expect(shows()[2]).toBe('Still open\n- The deploy of hello failed, since 10 Jan 13:00');
   });
 
-  test('leaves out what was told right before it, and names that the next day', async () => {
+  describe('and a message that waits for the same hour', () => {
     const hours = { from: 9, until: 21 };
-    setRows({ 'gg.vyoh.deploy failed': { ...MESSAGES['gg.vyoh.deploy failed'], hours } });
-    // To 8:30 in Brussels.
-    await pass(19.5 * HOUR);
-    await failed('gg.vyoh.deploy', 'hello');
-    await run(29);
-    // It is 9:00, and the message leaves before the first round.
-    world.wait(MINUTE);
-    await world.tell();
-    expect(notified()).toEqual(['The deploy of hello failed']);
-    await run(15);
-    expect(notified()).toHaveLength(1);
+    beforeEach(() =>
+      setRows({ 'gg.vyoh.deploy failed': { ...MESSAGES['gg.vyoh.deploy failed'], hours } }),
+    );
+    const TOLD = 'The deploy of hello failed';
+    /** It is 9:00, and the messages leave right before the first round. */
+    async function nineOClock() {
+      world.wait(MINUTE);
+      await world.tell();
+      await run(15);
+    }
 
-    await pass(DAY - 16 * MINUTE);
-    await run(3);
-    expect(notified()).toEqual(['The deploy of hello failed', 'Still open']);
+    test('are not both sent, and the next day the reminder names it', async () => {
+      // 21:01 in Brussels.
+      await pass(8 * HOUR + MINUTE);
+      await failed('gg.vyoh.deploy', 'hello');
+      await pass(12 * HOUR - 3 * MINUTE);
+      await run(1);
+      expect(notified()).toEqual([]);
+      await nineOClock();
+      expect(notified()).toEqual([TOLD]);
+
+      await pass(DAY - 16 * MINUTE);
+      await run(3);
+      expect(notified()).toEqual([TOLD, 'Still open']);
+    });
+
+    test('are not both sent for one that came back in the evening', async () => {
+      // 20:30 in Brussels, and it fails again at 21:05.
+      await pass(7.5 * HOUR);
+      await failed('gg.vyoh.deploy', 'hello');
+      await run(5);
+      await good('gg.vyoh.deploy', 'hello');
+      await run(30);
+      await failed('gg.vyoh.deploy', 'hello');
+      await run(1);
+      await pass(12 * HOUR - 8 * MINUTE);
+      await run(1);
+      expect(notified()).toEqual([TOLD]);
+      await nineOClock();
+      expect(notified()).toEqual([TOLD, TOLD]);
+    });
+
+    test('are both sent when the message left the evening before', async () => {
+      await pass(7.5 * HOUR);
+      await failed('gg.vyoh.deploy', 'hello');
+      await run(5);
+      await pass(12.5 * HOUR - 7 * MINUTE);
+      await run(1);
+      await nineOClock();
+      expect(notified()).toEqual([TOLD, 'Still open']);
+    });
   });
 
   test('names one that Discord refuses for good', async () => {

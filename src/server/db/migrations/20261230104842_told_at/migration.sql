@@ -1,0 +1,1 @@
+ALTER TABLE "messages" ADD COLUMN "told_at" timestamp with time zone;
