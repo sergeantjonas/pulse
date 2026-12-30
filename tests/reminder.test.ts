@@ -89,6 +89,16 @@ describe('the reminder', () => {
     expect(shows()[2]).toBe('Still open\n- The deploy of hello failed, since 10 Jan 13:00');
   });
 
+  test('leaves out what was told in the last 10 minutes, and nothing older', async () => {
+    // To 8:45 in Brussels.
+    await pass(19 * HOUR + 45 * MINUTE);
+    await failed('gg.vyoh.deploy', 'hello');
+    await run(9);
+    await failed('gg.vyoh.deploy', 'notes');
+    await run(10);
+    expect(shows().at(-1)).toBe('Still open\n- The deploy of hello failed, since 08:45');
+  });
+
   describe('and a message that waits for the same hour', () => {
     const hours = { from: 9, until: 21 };
     beforeEach(() =>
@@ -117,7 +127,10 @@ describe('the reminder', () => {
       expect(notified()).toEqual([TOLD, 'Still open']);
     });
 
-    test('are not both sent for one that came back in the evening', async () => {
+    test.each([
+      ['the message', nineOClock],
+      ['the round', () => run(15)],
+    ])('are not both sent for what came back in the evening, with %s first', async (_, atNine) => {
       // 20:30 in Brussels, and it fails again at 21:05.
       await pass(7.5 * HOUR);
       await failed('gg.vyoh.deploy', 'hello');
@@ -129,7 +142,7 @@ describe('the reminder', () => {
       await pass(12 * HOUR - 8 * MINUTE);
       await run(1);
       expect(notified()).toEqual([TOLD]);
-      await nineOClock();
+      await atNine();
       expect(notified()).toEqual([TOLD, TOLD]);
     });
 
@@ -138,9 +151,36 @@ describe('the reminder', () => {
       await failed('gg.vyoh.deploy', 'hello');
       await run(5);
       await pass(12.5 * HOUR - 7 * MINUTE);
+      // The message changes for this, and that tells nobody.
+      await failed('gg.vyoh.deploy', 'hello', 'the migration failed');
       await run(1);
       await nineOClock();
       expect(notified()).toEqual([TOLD, 'Still open']);
+    });
+
+    test.each([
+      ['a first message', false],
+      ['one for what came back', true],
+    ])('do not both stay away when Discord refuses %s', async (_, comesBack) => {
+      await pass(7.5 * HOUR);
+      if (comesBack) {
+        await failed('gg.vyoh.deploy', 'hello');
+        await run(1);
+        await good('gg.vyoh.deploy', 'hello');
+      }
+      await run(35);
+      discord.fail(({ method, content }) =>
+        method === 'POST' && !content.includes('Still open') ? { status: 400 } : undefined,
+      );
+      await failed('gg.vyoh.deploy', 'hello');
+      await run(1);
+      await pass(12 * HOUR - 9 * MINUTE);
+      await run(6);
+      // On the first morning Discord may still take it.
+      expect(notified()).not.toContain('Still open');
+      await pass(DAY);
+      await run(3);
+      expect(notified()).toContain('Still open');
     });
   });
 
