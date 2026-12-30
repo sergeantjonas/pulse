@@ -234,7 +234,7 @@ ${FIRST}`,
     expect(await problems()).toEqual([]);
     expect(await history()).toEqual(['disk-fills-up vyoh-argus (solved)']);
     expect(shows()).toEqual([
-      expect.stringMatching(/^Solved after \d+ min: The disk of vyoh-argus fills up$/),
+      expect.stringMatching(/^The disk of vyoh-argus has enough room again, after \d+ min$/),
     ]);
     expect(notified()).toEqual(['The disk of vyoh-argus fills up']);
   });

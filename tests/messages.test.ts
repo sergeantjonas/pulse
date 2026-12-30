@@ -41,7 +41,7 @@ describe('a problem', () => {
     await pass(27 * HOUR + MINUTE);
 
     expect(discord.raw()).toEqual([
-      `<@${OWNER}> Nightly backups of vyoh are late
+      `<@${OWNER}> The nightly backups of vyoh are late
 Expected before 05:30. Last good one: 11 Jan 02:30.
 First: \`docker logs --tail 50 platform_deployer-backups-1\` on vyoh`,
     ]);
@@ -50,8 +50,8 @@ First: \`docker logs --tail 50 platform_deployer-backups-1\` on vyoh`,
     await pass(2 * HOUR + 10 * MINUTE);
     await send(fact('backups.vyoh', 'gg.vyoh.backups', 'vyoh', { data: { databases } }));
     await run(1);
-    expect(discord.raw()).toEqual(['Solved after 2 h 10 min: Nightly backups of vyoh are late']);
-    expect(notified()).toEqual(['Nightly backups of vyoh are late']);
+    expect(discord.raw()).toEqual(['The nightly backups of vyoh reported again, after 2 h 10 min']);
+    expect(notified()).toEqual(['The nightly backups of vyoh are late']);
   });
 
   test('with the copies is told on no server, and is over with the next good drill', async ({
@@ -69,7 +69,9 @@ First: \`pnpm platform backup drill\` on the laptop, in any project`,
     ]);
     await drill({ nextBefore: inFuture(HOUR) });
     await run(1);
-    expect(shows()).toEqual([expect.stringMatching(/^Solved after \d+ min: The copies at /)]);
+    expect(shows()).toEqual([
+      expect.stringMatching(/^The copies at Backblaze can all be used again, after \d+ min$/),
+    ]);
 
     await pass(3 * HOUR);
     expect(notified()).toEqual([
@@ -100,7 +102,7 @@ First: \`gh run list --workflow updates.yml --repo sergeantjonas/platform\` on t
     expect(shows()[0]).toMatch(/^The update bot failed\nReason: the job node failed\n/);
     await tell();
     await run(1);
-    expect(shows()[0]).toMatch(/^Solved after \d+ min: The update bot failed$/);
+    expect(shows()[0]).toMatch(/^The update bot works again, after \d+ min$/);
   });
 
   test('of a restart waits until 9, and one of the updates beside it does not', async ({
@@ -118,14 +120,14 @@ First: \`gh run list --workflow updates.yml --repo sergeantjonas/platform\` on t
     await say('system-updates', 'the last good one was 4 days ago');
     await say('restart', 'a new kernel waits for 8 days');
     await run(1);
-    expect(notified()).toEqual(['vyoh-argus does not get its system updates']);
+    expect(notified()).toEqual(['Server vyoh-argus does not get its system updates']);
 
     // Until 8:59.
     await pass(88 * MINUTE);
     expect(notified()).toHaveLength(1);
     await run(3);
     expect(shows()).toContain(
-      'vyoh-argus has to be restarted\nReason: a new kernel waits for 8 days\nFirst: `sudo reboot` on vyoh-argus, at a moment when it may be away for a minute',
+      'Server vyoh-argus has to be restarted\nReason: a new kernel waits for 8 days\nFirst: `sudo reboot` on vyoh-argus, at a moment when it may be away for a minute',
     );
   });
 
@@ -138,8 +140,8 @@ First: \`gh run list --workflow updates.yml --repo sergeantjonas/platform\` on t
     }
     await pass(25 * HOUR);
     expect(notified()).toEqual([
-      'Nobody looked at the copies of backups on vyoh-argus',
-      'Nobody looked at the system updates of vyoh-argus',
+      'The copies of backups on vyoh-argus were not checked',
+      'The system updates of vyoh-argus were not checked',
     ]);
   });
 
@@ -158,7 +160,7 @@ First: look at it in the console of Hetzner`,
     world.out.reporting.add('vyoh');
     world.out.failing.clear();
     await run(20);
-    expect(shows()).toEqual([expect.stringMatching(/^Solved after \d+ min: Server vyoh is down$/)]);
+    expect(shows()).toEqual([expect.stringMatching(/^Server vyoh is up again, after \d+ min$/)]);
     expect(notified()).toHaveLength(1);
   });
 
@@ -169,8 +171,8 @@ First: look at it in the console of Hetzner`,
     await run(2);
 
     expect(shows()).toEqual([
-      'Part of another problem now: hello.vyoh.gg is down\nThat one: Container hello/app on vyoh does not stay up',
-      'Container hello/app on vyoh does not stay up\nReason: it did not start\nFirst: `docker ps --all` on vyoh',
+      'Part of another problem now: hello.vyoh.gg is down\nThat one: Container hello/app on vyoh stopped',
+      'Container hello/app on vyoh stopped\nReason: it did not start\nFirst: `docker ps --all` on vyoh',
     ]);
   });
 
@@ -180,7 +182,9 @@ First: look at it in the console of Hetzner`,
     world.out.projects.vyoh = ['hello'];
     await run(3);
 
-    expect(shows()).toEqual(['No longer there, after 1 min: The deploy of notes failed']);
+    expect(shows()).toEqual([
+      'Closed after 1 min, because it no longer exists: The deploy of notes failed',
+    ]);
   });
 
   test('of several sites follows how many there are', async () => {
@@ -201,6 +205,16 @@ First: look at it in the console of Hetzner`,
     expect(notified()).toHaveLength(1);
   });
 
+  test('from a row of a later version is over in general words', async () => {
+    await failed('gg.vyoh.deploy', 'hello');
+    await run(1);
+    await db.update(messages).set({ row: 'later' });
+    await good('gg.vyoh.deploy', 'hello');
+    await run(1);
+
+    expect(shows()).toEqual(['The problem with hello is over, after 1 min']);
+  });
+
   test('that ended in a way of a later version is solved', async () => {
     await failed('gg.vyoh.deploy', 'hello');
     await run(1);
@@ -209,7 +223,7 @@ First: look at it in the console of Hetzner`,
     await good('gg.vyoh.deploy', 'hello');
     await run(1);
 
-    expect(shows()[0]).toMatch(/^Solved after/);
+    expect(shows()[0]).toBe('The deploy of hello works again, after 1 min');
   });
 
   test('changes its message when it becomes something else, and nobody is notified', async () => {
@@ -234,7 +248,7 @@ First: look at it in the console of Hetzner`,
     await report('24.8 GB of disk free');
 
     expect(shows()).toEqual([
-      'Server vyoh says that something is wrong\nReason: 24.9 GB of disk free\nFirst: `df --human-readable /` on vyoh',
+      'Server vyoh has a problem\nReason: 24.9 GB of disk free\nFirst: `df --human-readable /` on vyoh',
     ]);
     expect(requests()).toEqual(['POST']);
   });
@@ -339,14 +353,28 @@ describe('the table of messages', () => {
     await pass(13 * HOUR);
     await good('gg.vyoh.deploy', 'hello');
     await run(1);
-    expect(shows()[0]).toBe('Solved after 1 d 1 h: The deploy of hello failed');
+    expect(shows()[0]).toBe('The deploy of hello works again, after 1 d 1 h');
+  });
+
+  test.each([
+    ['platform_keycloak/keycloak', 'keycloak'],
+    ['platform_deployer/backups', 'deployer/backups'],
+    ['hello/app', 'hello/app'],
+  ])('calls the container %s "%s"', async (subject, name) => {
+    world.out.containers.vyoh?.push(subject);
+    await failed('gg.vyoh.container', subject);
+    await run(1);
+    expect(notified()).toEqual([`Container ${name} on vyoh stopped`]);
+    await good('gg.vyoh.container', subject);
+    await run(1);
+    expect(shows()).toEqual([`Container ${name} on vyoh runs again, after 1 min`]);
   });
 
   test('has only places that pulse can fill in', () => {
     const known = {
       problem: 'name server sender type reason since opened expected expires lastGood count',
       reminder: 'list silent count title since',
-      solved: 'duration title whole',
+      solved: 'duration title whole over',
       gone: 'duration title whole',
       part: 'duration title whole',
     };
@@ -357,6 +385,11 @@ describe('the table of messages', () => {
         expect(places, `${name}: ${place}`).toContain(place);
       }
       expect(texts.join('\n'), name).not.toMatch(/`[^`\n]*\{[^`\n]*`/);
+      // Once a problem is over, pulse knows less of it, and no more than its title said.
+      for (const [, place] of ('over' in row ? row.over : '').matchAll(/\{(\w+)\}/g)) {
+        expect(['name', 'server', 'sender'], `${name}: ${place}`).toContain(place);
+        expect('title' in row && row.title, name).toContain(`{${place}}`);
+      }
     }
   });
 });
@@ -381,7 +414,7 @@ describe('a problem that comes back', () => {
     await run(6);
     await good('gg.vyoh.deploy', 'hello');
     await run(20);
-    expect(shows()).toEqual(['Solved after 7 min: The deploy of hello failed']);
+    expect(shows()).toEqual(['The deploy of hello works again, after 7 min']);
     expect(notified()).toEqual(['The deploy of hello failed']);
   });
 
@@ -399,7 +432,7 @@ describe('a problem that comes back', () => {
     expect(notified()).toHaveLength(2);
     await good('gg.vyoh.deploy', 'hello');
     await run(1);
-    expect(shows()).toEqual(['Solved after 32 min: The deploy of hello failed']);
+    expect(shows()).toEqual(['The deploy of hello works again, after 32 min']);
   });
 
   test('and is told again the next day has the date of its times', async () => {
@@ -429,7 +462,7 @@ describe('a problem that comes back', () => {
     await run(1);
 
     expect(shows()).toEqual([
-      'Solved after 5 min: The deploy of hello failed',
+      'The deploy of hello works again, after 5 min',
       expect.stringContaining('The deploy of hello failed\n'),
     ]);
     expect(notified()).toHaveLength(2);
@@ -480,7 +513,7 @@ describe('what a sender writes', () => {
     await round();
 
     const [title, reason] = shows()[0]?.split('\n') ?? [];
-    expect(title).toBe('Container vyoh-gg/api on vyoh does not stay up');
+    expect(title).toBe('Container vyoh-gg/api on vyoh stopped');
     expect(reason).toBe(`Reason: ${text}`);
   });
 

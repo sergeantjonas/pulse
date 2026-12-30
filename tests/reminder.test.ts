@@ -23,17 +23,15 @@ describe('the reminder', () => {
 
     expect(shows()[2]).toBe(
       `Still open
-- Container notes/app on vyoh does not stay up, since 10 Jan 13:00
-- The deploy of hello failed, since 10 Jan 13:00`,
+- Container notes/app on vyoh stopped (10 Jan 13:00)
+- The deploy of hello failed (10 Jan 13:00)`,
     );
     await run(60);
     expect(shows()).toHaveLength(3);
 
     await good('gg.vyoh.deploy', 'hello');
     await pass(23 * HOUR);
-    expect(shows()[3]).toBe(
-      'Still open\n- Container notes/app on vyoh does not stay up, since 10 Jan 13:00',
-    );
+    expect(shows()[3]).toBe('Still open\n- Container notes/app on vyoh stopped (10 Jan 13:00)');
     expect(notified()).toHaveLength(4);
   });
 
@@ -55,7 +53,7 @@ describe('the reminder', () => {
     await untilMorning();
     await run(3);
     expect(shows()[1]).toBe(
-      'Still open\n- The deploy of hello failed, since 10 Jan 13:00\nWithout a message: 2.',
+      'Still open\n- The deploy of hello failed (10 Jan 13:00)\nWithout a message: 2.',
     );
 
     await good('gg.vyoh.deploy', 'hello');
@@ -86,7 +84,7 @@ describe('the reminder', () => {
     await run(10);
     discord.works();
     await run(2);
-    expect(shows()[2]).toBe('Still open\n- The deploy of hello failed, since 10 Jan 13:00');
+    expect(shows()[2]).toBe('Still open\n- The deploy of hello failed (10 Jan 13:00)');
   });
 
   test('leaves out what was told in the last 10 minutes, and nothing older', async () => {
@@ -96,7 +94,7 @@ describe('the reminder', () => {
     await run(9);
     await failed('gg.vyoh.deploy', 'notes');
     await run(10);
-    expect(shows().at(-1)).toBe('Still open\n- The deploy of hello failed, since 08:45');
+    expect(shows().at(-1)).toBe('Still open\n- The deploy of hello failed (08:45)');
   });
 
   describe('and a message that waits for the same hour', () => {
@@ -196,7 +194,7 @@ describe('the reminder', () => {
     await untilMorning();
     await run(3);
 
-    expect(shows()).toEqual(['Still open\n- The deploy of hello failed, since 10 Jan 13:00']);
+    expect(shows()).toEqual(['Still open\n- The deploy of hello failed (10 Jan 13:00)']);
   });
 
   test('is not sent when all was solved before it could leave', async () => {

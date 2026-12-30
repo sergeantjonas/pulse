@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
 import type { Fact } from '../src/contract/fact.ts';
 import { openChannel } from '../src/server/messages/discord.ts';
-import { MESSAGES, type Table } from '../src/server/messages/table.ts';
+import { MESSAGES, type ProblemRow, type Row, type Table } from '../src/server/messages/table.ts';
 import { makeTeller } from '../src/server/messages/tell.ts';
 import { DAY } from '../src/server/rules/time.ts';
 import { OWNER, startDiscord } from './discord.ts';
@@ -37,8 +37,8 @@ export async function makeTelling() {
     },
     /** From now on a round tells nobody. */
     stopTelling: () => world.afterRound(async () => {}),
-    setRows: (rows: Partial<Table>) => {
-      lists.messages = { ...MESSAGES, ...rows };
+    setRows: (rows: Partial<Table> | Partial<Record<ProblemRow, Row>>) => {
+      lists.messages = { ...MESSAGES, ...rows } as Table;
     },
     failed: (type: Fact['type'], subject: string, text = 'it did not start') =>
       send(fact('deployer.vyoh', type, subject, { data: { outcome: 'failed', text } })),

@@ -65,7 +65,9 @@ First: \`docker logs --tail 50 platform_collector-collector-1\` on vyoh`,
   sending.add('vyoh');
   await pass(5);
   expect(await history()).toEqual(['failed vyoh (solved)']);
-  expect(shows()).toEqual([expect.stringMatching(/^Solved after \d+ min: The collector of vyoh/)]);
+  expect(shows()).toEqual([
+    expect.stringMatching(/^The collector of vyoh sends its numbers again, after \d+ min$/),
+  ]);
 });
 
 test('says it by day only', async () => {

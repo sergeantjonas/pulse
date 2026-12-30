@@ -133,7 +133,7 @@ async function followEnds(tx: Transaction, { lists }: Input): Promise<void> {
     .leftJoin(whole, eq(whole.problemId, problems.partOf))
     .where(and(eq(messages.isOver, false), isNotNull(problems.closedAt)));
   for (const { message, problem, whole } of over) {
-    const words = wordsOfEnd(problem, message.title, whole, lists.messages);
+    const words = wordsOfEnd(problem, message, whole, lists.messages);
     await tx
       .update(messages)
       .set({ isOver: true, replaceAt: null, basis: null, ...words })
