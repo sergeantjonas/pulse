@@ -147,7 +147,7 @@ const SITES: Site[] = [
   { address: 'www.vyoh.gg', server: 'vyoh' },
   { address: 'engram.vyoh.gg', server: 'vyoh' },
   service('api.vyoh.gg', '/health'),
-  service('api.engram.vyoh.gg', '/ready'),
+  service('api.engram.vyoh.gg', '/health'),
   service('notify.vyoh.gg', '/health'),
   // Keycloak, for sign-in. Its own /health is closed from outside.
   {
